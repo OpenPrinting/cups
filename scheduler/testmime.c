@@ -197,6 +197,18 @@ main(int  argc,				// I - Number of command-line args
     mimeAddFilter(mime, mimeType(mime, "image", "jpeg"), mimeType(mime, "application", "pdf"), 100, "imagetopdf");
     mimeAddFilter(mime, mimeType(mime, "text", "plain"), mimeType(mime, "application", "pdf"), 100, "texttopdf");
 
+    // Add a deep filter chain that mimics an IPP Everywhere printer that
+    // only supports image/urf - the source types are more than four filters
+    // away from the destination printer type.  Use unique type names so
+    // that the installed filter definitions cannot provide a shorter
+    // path...
+    mimeAddFilter(mime, mimeAddType(mime, "text", "x-deep"), mimeAddType(mime, "application", "x-deep1"), 32, "texttopdf");
+    mimeAddFilter(mime, mimeType(mime, "application", "x-deep1"), mimeAddType(mime, "application", "x-deep2"), 66, "pdftopdf");
+    mimeAddFilter(mime, mimeType(mime, "application", "x-deep2"), mimeAddType(mime, "application", "x-deep3"), 99, "gstoraster");
+    mimeAddFilter(mime, mimeType(mime, "application", "x-deep3"), mimeAddType(mime, "image", "x-deep4"), 100, "rastertopwg");
+    mimeAddFilter(mime, mimeType(mime, "image", "x-deep4"), mimeAddType(mime, "printer", "x-deep/image/x-deep4"), 100, "rastertopwg");
+    mimeAddFilter(mime, mimeType(mime, "printer", "x-deep/image/x-deep4"), mimeAddType(mime, "printer", "x-deep"), 0, "-");
+
     if ((dst = mimeType(mime, "application", "pdf")) != NULL)
       get_file_types(mime, dst);
 
@@ -204,6 +216,9 @@ main(int  argc,				// I - Number of command-line args
       get_file_types(mime, dst);
 
     if ((dst = mimeType(mime, "image", "pwg-raster")) != NULL)
+      get_file_types(mime, dst);
+
+    if ((dst = mimeType(mime, "printer", "x-deep")) != NULL)
       get_file_types(mime, dst);
   }
 

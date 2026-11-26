@@ -544,11 +544,10 @@ mime_get_filter_types(
         MIME_DEBUG("mime_get_filter_types: Adding %s/%s to %s/%s filter.\n", src->super, src->type, dst->super, dst->type);
 	cupsArrayAdd(srcs, src);
 
-	if (level < 4)
-	{
-	  // Add filters that can convert to this type...
-	  srcs = mime_get_filter_types(mime, src, srcs, level + 1);
-	}
+	// Add filters that can convert to this type.  Since each source type
+	// is only added (and processed) once, the recursion depth does not
+	// need to be limited...
+	srcs = mime_get_filter_types(mime, src, srcs, level + 1);
       }
     }
   }
