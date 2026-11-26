@@ -786,7 +786,7 @@ cupsdReadConfiguration(void)
 #else
   SyncOnClose              = FALSE;
 #endif /* CUPS_DEFAULT_SYNC_ON_CLOSE */
-  Timeout                  = 900;
+  Timeout                  = DEFAULT_TIMEOUT;
   WebInterface             = CUPS_DEFAULT_WEBIF;
 
   BrowseLocalProtocols     = parse_protocols(CUPS_DEFAULT_BROWSE_LOCAL_PROTOCOLS);
@@ -912,6 +912,9 @@ cupsdReadConfiguration(void)
 
     return (0);
   }
+
+  if ((TimeoutBusy = Timeout / 10) < 15)
+    TimeoutBusy = 15;
 
   RunUser = getuid();
 
