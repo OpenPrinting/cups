@@ -202,6 +202,8 @@ VAR off_t		MaxLogSize		VALUE(1024 * 1024),
 VAR int			HostNameLookups		VALUE(FALSE),
 					/* Do we do reverse lookups? */
 			Timeout			VALUE(DEFAULT_TIMEOUT),
+					/* Timeout between requests */
+			TimeoutBusy		VALUE(DEFAULT_TIMEOUT / 10),
 					/* Timeout during requests */
 			KeepAlive		VALUE(TRUE);
 					/* Support the Keep-Alive option? */
