@@ -9872,6 +9872,33 @@ send_document(cupsd_client_t  *con,	/* I - Client connection */
   }
 
  /*
+  * See if the job can still accept documents (Issue #1833)...
+  */
+
+  if (job->state_value > IPP_JSTATE_STOPPED)
+  {
+   /*
+    * Return a "not-possible" error for a canceled, aborted, or completed
+    * job...
+    */
+
+    send_ipp_status(con, IPP_STATUS_ERROR_NOT_POSSIBLE,
+                    _("Job #%d is finished and cannot be altered."), jobid);
+    return;
+  }
+  else if (job->state_value == IPP_JSTATE_PROCESSING)
+  {
+   /*
+    * Return a "not-possible" error for a job that is already printing, since
+    * its last document has been received...
+    */
+
+    send_ipp_status(con, IPP_STATUS_ERROR_NOT_POSSIBLE,
+                    _("Job #%d is already processing and cannot accept more documents."), jobid);
+    return;
+  }
+
+ /*
   * OK, see if the client is sending the document compressed - CUPS
   * only supports "none" and "gzip".
   */
