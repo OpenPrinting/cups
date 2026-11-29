@@ -5476,6 +5476,17 @@ update_job(cupsd_job_t *job)		/* I - Job to check */
         * Filter out "special" PPD keywords...
         */
 
+        const char *value;		/* Current keyword value */
+
+        for (value = keyword->value; *value; value ++)
+        {
+          if (iscntrl(*value & 255))
+            break;
+        }
+
+	if (*value)
+	  continue;			/* Don't allow values with control chars */
+
         if (_cups_strcasecmp(keyword->name, "cupsFilter") && _cups_strcasecmp(keyword->name, "cupsFilter2") && _cups_strcasecmp(keyword->name, "cupsFinishingTemplate") && _cups_strcasecmp(keyword->name, "cupsIPPFinishings") && _cups_strcasecmp(keyword->name, "cupsIPPReason") && _cups_strcasecmp(keyword->name, "cupsMarkerName") && _cups_strcasecmp(keyword->name, "cupsMaxSize") && strncmp(keyword->name, "cupsMediaQualifier", 18) && _cups_strcasecmp(keyword->name, "cupsMinSize") && _cups_strcasecmp(keyword->name, "cupsPageSizeCategory") && _cups_strcasecmp(keyword->name, "cupsPortMonitor") && _cups_strcasecmp(keyword->name, "cupsPreFilter") && _cups_strcasecmp(keyword->name, "cupsPrintQuality") && _cups_strcasecmp(keyword->name, "APPrinterPreset") && _cups_strncasecmp(keyword->name, "Foomatic", 8))
           job->num_keywords = cupsAddOption(keyword->name, keyword->value, job->num_keywords, &job->keywords);
       }
