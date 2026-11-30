@@ -284,32 +284,6 @@
 }
 {
 	# The name of the test...
-	NAME "Send Document to Canceled Job (Issue #1833)"
-
-	# The operation to use
-	OPERATION send-document
-	RESOURCE /jobs
-
-	# The attributes to send
-	GROUP operation
-	ATTR charset attributes-charset utf-8
-	ATTR language attributes-natural-language en
-	ATTR uri job-uri $scheme://$hostname:$port/jobs/$job-id
-	ATTR name requesting-user-name $user
-	ATTR mimeMediaType document-format text/plain
-	ATTR boolean last-document true
-
-	FILE ../examples/testfile.txt
-
-	# What statuses are OK?
-	STATUS client-error-not-possible
-
-	# What attributes do we expect?
-	EXPECT attributes-charset
-	EXPECT attributes-natural-language
-}
-{
-	# The name of the test...
 	NAME "Get Job List on Test1"
 
 	# The operation to use

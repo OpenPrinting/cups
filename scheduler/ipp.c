@@ -9872,29 +9872,16 @@ send_document(cupsd_client_t  *con,	/* I - Client connection */
   }
 
  /*
-  * See if the job can still accept documents (Issue #1833)...
+  * See if the job is still open (Issue #1833)...
   */
 
-  if (job->state_value > IPP_JSTATE_STOPPED)
+  if (job->state_value > IPP_JSTATE_HELD)
   {
    /*
-    * Return a "not-possible" error for a canceled, aborted, or completed
-    * job...
+    * Only pending and held jobs can get more documents...
     */
 
-    send_ipp_status(con, IPP_STATUS_ERROR_NOT_POSSIBLE,
-                    _("Job #%d is finished and cannot be altered."), jobid);
-    return;
-  }
-  else if (job->state_value == IPP_JSTATE_PROCESSING)
-  {
-   /*
-    * Return a "not-possible" error for a job that is already printing, since
-    * its last document has been received...
-    */
-
-    send_ipp_status(con, IPP_STATUS_ERROR_NOT_POSSIBLE,
-                    _("Job #%d is already processing and cannot accept more documents."), jobid);
+    send_ipp_status(con, IPP_STATUS_ERROR_NOT_POSSIBLE, _("Job #%d is closed."), jobid);
     return;
   }
 
