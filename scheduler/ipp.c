@@ -9872,6 +9872,20 @@ send_document(cupsd_client_t  *con,	/* I - Client connection */
   }
 
  /*
+  * See if the job is still open (Issue #1833)...
+  */
+
+  if (job->state_value > IPP_JSTATE_HELD)
+  {
+   /*
+    * Only pending and held jobs can get more documents...
+    */
+
+    send_ipp_status(con, IPP_STATUS_ERROR_NOT_POSSIBLE, _("Job #%d is closed."), jobid);
+    return;
+  }
+
+ /*
   * OK, see if the client is sending the document compressed - CUPS
   * only supports "none" and "gzip".
   */
