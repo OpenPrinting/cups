@@ -100,7 +100,7 @@ _ippVarsExpand(_ipp_vars_t *v,		/* I - IPP variables */
 	}
 	else
 	{
-	  for (tempptr = temp, src += 2; isalnum(*src & 255) || *src == '-' || *src == '_'; src ++)
+	  for (tempptr = temp, src ++; isalnum(*src & 255) || *src == '-' || *src == '_'; src ++)
 	  {
 	    if (tempptr < (temp + sizeof(temp) - 1))
 	      *tempptr++ = *src;
@@ -109,8 +109,6 @@ _ippVarsExpand(_ipp_vars_t *v,		/* I - IPP variables */
         }
 
         value = _ippVarsGet(v, temp);
-
-        src += tempptr - temp + 1;
       }
 
       if (value)
