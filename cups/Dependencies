@@ -322,6 +322,9 @@ raster-stubs.o: raster-stubs.c raster-private.h raster.h cups.h file.h \
   ../config.h
 rasterbench.o: rasterbench.c ../config.h ../cups/raster.h cups.h file.h \
   versioning.h ipp.h http.h array.h language.h pwg.h
+test-ippvars.o: test-ippvars.c file.h versioning.h string-private.h ../config.h \
+  ../cups/versioning.h ipp-private.h ../cups/cups.h ipp.h http.h array.h \
+  language.h pwg.h
 testadmin.o: testadmin.c adminutil.h cups.h file.h versioning.h ipp.h \
   http.h array.h language.h pwg.h string-private.h ../config.h \
   ../cups/versioning.h

@@ -72,44 +72,59 @@ _ippVarsExpand(_ipp_vars_t *v,		/* I - IPP variables */
       }
       else if (!strncmp(src, "$ENV[", 5))
       {
-	strlcpy(temp, src + 5, sizeof(temp));
+       /*
+        * $ENV[name] - environment variable
+        */
 
-	for (tempptr = temp; *tempptr; tempptr ++)
-	  if (*tempptr == ']')
-	    break;
+	for (src += 5, tempptr = temp; *src && *src != ']'; src ++)
+	{
+	  if (tempptr < (temp + sizeof(temp) - 1))
+	    *tempptr++ = *src;
+	}
+	*tempptr = '\0';
 
-        if (*tempptr)
-	  *tempptr++ = '\0';
+	if (*src)			/* Skip "]" */
+	  src ++;
 
 	value = getenv(temp);
-        src   += tempptr - temp + 5;
       }
       else
       {
+       /*
+        * $name or ${name} - file variable
+        */
+
         if (src[1] == '{')
 	{
-	  src += 2;
-	  strlcpy(temp, src, sizeof(temp));
-	  if ((tempptr = strchr(temp, '}')) != NULL)
-	    *tempptr = '\0';
-	  else
-	    tempptr = temp + strlen(temp);
+	 /*
+	  * ${name}
+	  */
+
+	  for (src += 2, tempptr = temp; *src && *src != '}'; src ++)
+	  {
+	    if (tempptr < (temp + sizeof(temp) - 1))
+	      *tempptr++ = *src;
+	  }
+	  *tempptr = '\0';
+
+	  if (*src)			/* Skip "}" */
+	    src ++;
 	}
 	else
 	{
-	  strlcpy(temp, src + 1, sizeof(temp));
+	 /*
+	  * $name
+	  */
 
-	  for (tempptr = temp; *tempptr; tempptr ++)
-	    if (!isalnum(*tempptr & 255) && *tempptr != '-' && *tempptr != '_')
-	      break;
-
-	  if (*tempptr)
-	    *tempptr = '\0';
+	  for (src ++, tempptr = temp; isalnum(*src & 255) || *src == '-' || *src == '_'; src ++)
+	  {
+	    if (tempptr < (temp + sizeof(temp) - 1))
+	      *tempptr++ = *src;
+	  }
+	  *tempptr = '\0';
         }
 
         value = _ippVarsGet(v, temp);
-
-        src += tempptr - temp + 1;
       }
 
       if (value)

@@ -90,6 +90,7 @@ IMAGEOBJS	= \
 TESTOBJS	= \
 		fuzzipp.o \
 		rasterbench.o \
+		test-ippvars.o \
 		testadmin.o \
 		testarray.o \
 		testcache.o \
@@ -176,6 +177,7 @@ LIBTARGETS =	\
 
 UNITTARGETS =	\
 		rasterbench \
+		test-ippvars \
 		testadmin \
 		testarray \
 		testcache \
@@ -485,6 +487,18 @@ rasterbench:	rasterbench.o $(LIBCUPSSTATIC)
 	echo Linking $@...
 	$(LD_CC) $(ALL_LDFLAGS) -o $@ rasterbench.o $(LINKCUPSSTATIC)
 	$(CODE_SIGN) -s "$(CODE_SIGN_IDENTITY)" $@
+
+
+#
+# test-ippvars (dependency on static CUPS library is intentional)
+#
+
+test-ippvars:	test-ippvars.o $(LIBCUPSSTATIC)
+	echo Linking $@...
+	$(LD_CC) $(ARCHFLAGS) $(ALL_LDFLAGS) -o $@ test-ippvars.o $(LINKCUPSSTATIC)
+	$(CODE_SIGN) -s "$(CODE_SIGN_IDENTITY)" $@
+	echo Running IPP variable expansion tests...
+	./test-ippvars
 
 
 #
