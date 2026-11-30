@@ -74,6 +74,8 @@ v2.4.21 - YYYY-MM-DD
 - Fixed scheduler error handling when the MIME database is empty (Issue #1826)
 - Fixed support for PWG media sizes without a corresponding PPD size name
   (Issue #1829)
+- Fixed and issue with the scheduler accepting a Send-Document for a closed job
+  (Issue #1834)
 - Fixed potential IPP file variable expansion error (Issue #1835)
 - Fixed a potential integer overflow with `pwgMediaForPWG`.
 - Fixed a scheduler issue with the encoding of "octetString" options for
