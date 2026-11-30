@@ -1038,8 +1038,9 @@ ppdEmitString(ppd_file_t    *ppd,	/* I - PPD file record */
 	    case PPD_CUSTOM_INVCURVE :
 	    case PPD_CUSTOM_POINTS :
 	    case PPD_CUSTOM_REAL :
-		bufptr    = _cupsStrFormatd(bufptr, bufend, cparam->current.custom_real, loc);
-		*bufptr++ = '\n';
+		bufptr = _cupsStrFormatd(bufptr, bufend, cparam->current.custom_real, loc);
+		if (bufptr < bufend)
+		  *bufptr++ = '\n';
 		break;
 
 	    case PPD_CUSTOM_INT :
