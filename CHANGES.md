@@ -74,6 +74,8 @@ v2.4.21 - YYYY-MM-DD
 - Fixed scheduler error handling when the MIME database is empty (Issue #1826)
 - Fixed support for PWG media sizes without a corresponding PPD size name
   (Issue #1829)
+- Fixed printcap file output to filter out control characters from the printer
+  description string (Issue #1832)
 - Fixed and issue with the scheduler accepting a Send-Document for a closed job
   (Issue #1834)
 - Fixed potential IPP file variable expansion error (Issue #1835)

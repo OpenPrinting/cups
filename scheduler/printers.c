@@ -48,6 +48,7 @@ static void	dirty_printer(cupsd_printer_t *p);
 static int	has_pending_jobs(cupsd_printer_t *p);
 static void	load_ppd(cupsd_printer_t *p);
 static ipp_t	*new_media_col(pwg_size_t *size);
+static char	*sanitize_string(char *dst, const char *src, size_t dstsize);
 static void	write_xml_string(cups_file_t *fp, const char *s);
 
 
@@ -3103,6 +3104,7 @@ cupsdWritePrintcap(void)
   int			i;		/* Looping var */
   cups_file_t		*fp;		/* Printcap file */
   cupsd_printer_t	*p;		/* Current printer */
+  char			info[128];	/* Sanitized printer-info value */
 
 
  /*
@@ -3150,16 +3152,13 @@ cupsdWritePrintcap(void)
 	*/
 
 	if (DefaultPrinter)
-	  cupsFilePrintf(fp, "%s|%s:rm=%s:rp=%s:\n", DefaultPrinter->name,
-			 DefaultPrinter->info, ServerName,
-			 DefaultPrinter->name);
+	  cupsFilePrintf(fp, "%s|%s:rm=%s:rp=%s:\n", DefaultPrinter->name, sanitize_string(info, DefaultPrinter->info, sizeof(info)), ServerName, DefaultPrinter->name);
 
-	for (p = (cupsd_printer_t *)cupsArrayFirst(Printers);
-	     p;
-	     p = (cupsd_printer_t *)cupsArrayNext(Printers))
+	for (p = (cupsd_printer_t *)cupsArrayFirst(Printers); p; p = (cupsd_printer_t *)cupsArrayNext(Printers))
+	{
 	  if (p != DefaultPrinter)
-	    cupsFilePrintf(fp, "%s|%s:rm=%s:rp=%s:\n", p->name, p->info,
-			   ServerName, p->name);
+	    cupsFilePrintf(fp, "%s|%s:rm=%s:rp=%s:\n", p->name, sanitize_string(info, p->info, sizeof(info)), ServerName, p->name);
+	}
 	break;
 
     case PRINTCAP_PLIST :
@@ -3188,7 +3187,7 @@ cupsdWritePrintcap(void)
 	  cupsFilePuts(fp, "</string>\n"
 			   "\t\t<key>printer-info</key>\n"
 			   "\t\t<string>");
-	  write_xml_string(fp, p->info);
+	  write_xml_string(fp, sanitize_string(info, p->info, sizeof(info)));
 	  cupsFilePrintf(fp, "</string>\n"
 			     "\t\t<key>printer-is-accepting-jobs</key>\n"
 			     "\t\t<%s/>\n"
@@ -3245,23 +3244,17 @@ cupsdWritePrintcap(void)
 	*/
 
 	cupsFilePuts(fp, "_all:all=");
-	for (p = (cupsd_printer_t *)cupsArrayFirst(Printers);
-	     p;
-	     p = (cupsd_printer_t *)cupsArrayCurrent(Printers))
-	  cupsFilePrintf(fp, "%s%c", p->name,
-			 cupsArrayNext(Printers) ? ',' : '\n');
+	for (p = (cupsd_printer_t *)cupsArrayFirst(Printers); p; p = (cupsd_printer_t *)cupsArrayCurrent(Printers))
+	  cupsFilePrintf(fp, "%s%c", p->name, cupsArrayNext(Printers) ? ',' : '\n');
 
 	if (DefaultPrinter)
 	  cupsFilePrintf(fp, "_default:use=%s\n", DefaultPrinter->name);
 
-	for (p = (cupsd_printer_t *)cupsArrayFirst(Printers);
-	     p;
-	     p = (cupsd_printer_t *)cupsArrayNext(Printers))
+	for (p = (cupsd_printer_t *)cupsArrayFirst(Printers); p; p = (cupsd_printer_t *)cupsArrayNext(Printers))
 	  cupsFilePrintf(fp, "%s:\\\n"
 			     "\t:bsdaddr=%s,%s:\\\n"
 			     "\t:description=%s:\n",
-			 p->name, ServerName, p->name,
-			 p->info ? p->info : "");
+			 p->name, ServerName, p->name, sanitize_string(info, p->info, sizeof(info)));
 	break;
   }
 
@@ -5319,6 +5312,33 @@ new_media_col(pwg_size_t *size)		/* I - media-size/margin values */
   ippAddInteger(media_col, IPP_TAG_PRINTER, IPP_TAG_INTEGER, "media-top-margin", size->top);
 
   return (media_col);
+}
+
+
+/*
+ * 'sanitize_string()' - Sanitize a string.
+ */
+
+static char *				/* O - Sanitized string */
+sanitize_string(char       *dst,	/* I - Destination string */
+                const char *src,	/* I - Source string */
+                size_t     dstsize)	/* I - Size of destination string */
+{
+  char	*dstptr,			/* Pointer into destination buffer */
+	*dstend;			/* End of destination buffer */
+
+
+  for (dstptr = dst, dstend = dst + dstsize - 1; src && *src && dstptr < dstend; src ++)
+  {
+    if (iscntrl(*src & 255))
+      *dstptr++ = ' ';
+    else
+      *dstptr++ = *src;
+  }
+
+  *dstptr = '\0';
+
+  return (dst);
 }
 
 
