@@ -72,39 +72,40 @@ _ippVarsExpand(_ipp_vars_t *v,		/* I - IPP variables */
       }
       else if (!strncmp(src, "$ENV[", 5))
       {
-	strlcpy(temp, src + 5, sizeof(temp));
-
-	for (tempptr = temp; *tempptr; tempptr ++)
-	  if (*tempptr == ']')
-	    break;
-
-        if (*tempptr)
-	  *tempptr++ = '\0';
+        for (tempptr = temp, src += 5; *src && *src != ']'; src ++)
+        {
+          if (tempptr < (temp + sizeof(temp) - 1))
+            *tempptr++ = *src;
+        }
+	*tempptr = '\0';
 
 	value = getenv(temp);
-        src   += tempptr - temp + 5;
+
+	if (*src == ']')
+	  src ++;
       }
       else
       {
         if (src[1] == '{')
 	{
-	  src += 2;
-	  strlcpy(temp, src, sizeof(temp));
-	  if ((tempptr = strchr(temp, '}')) != NULL)
-	    *tempptr = '\0';
-	  else
-	    tempptr = temp + strlen(temp);
+	  for (tempptr = temp, src += 2; *src && *src != '}'; src ++)
+	  {
+	    if (tempptr < (temp + sizeof(temp) - 1))
+	      *tempptr++ = *src;
+	  }
+	  *tempptr = '\0';
+
+	  if (*src == '}')
+	    src ++;
 	}
 	else
 	{
-	  strlcpy(temp, src + 1, sizeof(temp));
-
-	  for (tempptr = temp; *tempptr; tempptr ++)
-	    if (!isalnum(*tempptr & 255) && *tempptr != '-' && *tempptr != '_')
-	      break;
-
-	  if (*tempptr)
-	    *tempptr = '\0';
+	  for (tempptr = temp, src += 2; isalnum(*src & 255) || *src == '-' || *src == '_'; src ++)
+	  {
+	    if (tempptr < (temp + sizeof(temp) - 1))
+	      *tempptr++ = *src;
+	  }
+	  *tempptr = '\0';
         }
 
         value = _ippVarsGet(v, temp);
@@ -119,7 +120,9 @@ _ippVarsExpand(_ipp_vars_t *v,		/* I - IPP variables */
       }
     }
     else
+    {
       *dstptr++ = *src++;
+    }
   }
 
   *dstptr = '\0';
