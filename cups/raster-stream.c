@@ -749,11 +749,11 @@ _cupsRasterReadHeader(
 
 
 /*
- * '_cupsRasterReadPixels()' - Read raster pixels.
+ * '_cupsRasterReadPixels()' - Read a line of raster pixels.
  *
- * For best performance, filters should read one or more whole lines.
- * The "cupsBytesPerLine" value from the page header can be used to allocate
- * the line buffer and as the number of bytes to read.
+ * This function reads a single line of raster pixels from the stream "r".  The
+ * buffer pointed by "p" and the length specified by "len" must use the line
+ * length from the `cupsBytesPerLine` member of the current page header.
  */
 
 unsigned				/* O - Number of bytes read */
@@ -774,7 +774,7 @@ _cupsRasterReadPixels(
   DEBUG_printf(("_cupsRasterReadPixels(r=%p, p=%p, len=%u)", (void *)r, (void *)p, len));
 
   if (r == NULL || r->mode != CUPS_RASTER_READ || r->remaining == 0 ||
-      r->header.cupsBytesPerLine == 0)
+      r->header.cupsBytesPerLine == 0 || len != r->header.cupsBytesPerLine)
   {
     DEBUG_puts("1_cupsRasterReadPixels: Returning 0.");
     return (0);
@@ -1186,11 +1186,11 @@ _cupsRasterWriteHeader(
 
 
 /*
- * '_cupsRasterWritePixels()' - Write raster pixels.
+ * '_cupsRasterWritePixels()' - Write a line of raster pixels.
  *
- * For best performance, filters should write one or more whole lines.
- * The "cupsBytesPerLine" value from the page header can be used to allocate
- * the line buffer and as the number of bytes to write.
+ * This function writes a single line of raster pixels to the stream "r".  The
+ * buffer pointed by "p" and the length specified by "len" must use the line
+ * length from the `cupsBytesPerLine` member of the current page header.
  */
 
 unsigned				/* O - Number of bytes written */
@@ -1205,7 +1205,7 @@ _cupsRasterWritePixels(
 
   DEBUG_printf(("_cupsRasterWritePixels(r=%p, p=%p, len=%u), remaining=%u", (void *)r, (void *)p, len, r->remaining));
 
-  if (r == NULL || r->mode == CUPS_RASTER_READ || r->remaining == 0)
+  if (r == NULL || r->mode == CUPS_RASTER_READ || r->remaining == 0 || r->header.cupsBytesPerLine == 0 || len != r->header.cupsBytesPerLine)
     return (0);
 
   if (!r->compressed)

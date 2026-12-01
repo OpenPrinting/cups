@@ -213,18 +213,18 @@ cupsRasterReadHeader2(
 
 
 /*
- * 'cupsRasterReadPixels()' - Read raster pixels.
+ * 'cupsRasterReadPixels()' - Read a line of raster pixels.
  *
- * For best performance, filters should read one or more whole lines.
- * The "cupsBytesPerLine" value from the page header can be used to allocate
- * the line buffer and as the number of bytes to read.
+ * This function reads a single line of raster pixels from the stream "r".  The
+ * buffer pointed by "p" and the length specified by "len" must use the line
+ * length from the `cupsBytesPerLine` member of the current page header.
  */
 
-unsigned				/* O - Number of bytes read */
+unsigned				/* O - Number of bytes read or `0` on error or end-of-page */
 cupsRasterReadPixels(
     cups_raster_t *r,			/* I - Raster stream */
     unsigned char *p,			/* I - Pointer to pixel buffer */
-    unsigned      len)			/* I - Number of bytes to read */
+    unsigned      len)			/* I - Maximum number of bytes to read */
 {
   return (_cupsRasterReadPixels(r, p, len));
 }
@@ -287,11 +287,11 @@ cupsRasterWriteHeader2(
 
 
 /*
- * 'cupsRasterWritePixels()' - Write raster pixels.
+ * 'cupsRasterWritePixels()' - Write a line of raster pixels.
  *
- * For best performance, filters should write one or more whole lines.
- * The "cupsBytesPerLine" value from the page header can be used to allocate
- * the line buffer and as the number of bytes to write.
+ * This function writes a single line of raster pixels to the stream "r".  The
+ * buffer pointed by "p" and the length specified by "len" must use the line
+ * length from the `cupsBytesPerLine` member of the current page header.
  */
 
 unsigned				/* O - Number of bytes written */

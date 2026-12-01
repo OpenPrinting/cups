@@ -53,6 +53,9 @@ v2.4.21 - YYYY-MM-DD
   (Issue #1799)
 - Updated IPP Everywhere queries when setting up queues (Issue #1819)
 - Updated the D-Bus notifier to support multiple subscriptions (Issue #1824)
+- Updated the documentation for `cupsRasterRead/WritePixels` to be explicit that
+  only a single line of raster pixels can be read/written at a time
+  (Issue #1838)
 - Updated the HTTP parser to strip trailing whitespace in header values, reject
   unknown transfer encodings.
 - Updated the HTTP parser to skip trailer headers and chunk extensions.
