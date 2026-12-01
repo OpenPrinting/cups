@@ -79,6 +79,8 @@ v2.4.21 - YYYY-MM-DD
 - Fixed and issue with the scheduler accepting a Send-Document for a closed job
   (Issue #1834)
 - Fixed potential IPP file variable expansion error (Issue #1835)
+- Fixed a scheduler busy tracking issue that could "lose" jobs when shutdown or
+  restarted (Issue #1837)
 - Fixed a potential integer overflow with `pwgMediaForPWG`.
 - Fixed a scheduler issue with the encoding of "octetString" options for
   filters (Issue 1831)
