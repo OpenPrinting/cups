@@ -1,7 +1,7 @@
 /*
  * Private PPD definitions for CUPS.
  *
- * Copyright © 2020-2025 by OpenPrinting.
+ * Copyright © 2020-2026 by OpenPrinting.
  * Copyright © 2007-2019 by Apple Inc.
  * Copyright © 1997-2007 by Easy Software Products, all rights reserved.
  *
@@ -25,7 +25,7 @@ extern "C" {
  * Constants...
  */
 
-#  define _PPD_CACHE_VERSION	13	/* Version number in cache file */
+#  define _PPD_CACHE_VERSION	14	/* Version number in cache file */
 
 
 /*
@@ -128,6 +128,7 @@ struct _ppd_cache_s			/**** PPD cache and PWG conversion data ****/
   char		*product;		/* Product value */
   cups_array_t	*filters,		/* cupsFilter/cupsFilter2 values */
 		*prefilters;		/* cupsPreFilter values */
+  bool		pwg_black_only;		/* Only PWG ColorModel is one-bit black */
   int		single_file;		/* cupsSingleFile value */
   cups_array_t	*finishings;		/* cupsIPPFinishings values */
   cups_array_t	*templates;		/* cupsFinishingTemplate values */

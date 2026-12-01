@@ -116,7 +116,7 @@ static int	compare_jobs(void *first, void *second, void *data);
 static void	dump_job_history(cupsd_job_t *job);
 static void	finalize_job(cupsd_job_t *job, int set_job_state);
 static void	free_job_history(cupsd_job_t *job);
-static char	*get_options(cupsd_job_t *job, int banner_page, char *copies,
+static char	*get_options(cupsd_job_t *job, int banner_page, int pwg_raster, char *copies,
 		             size_t copies_size, char *title,
 			     size_t title_size);
 static size_t	ipp_length(ipp_t *ipp);
@@ -866,8 +866,8 @@ cupsdContinueJob(cupsd_job_t *job)	/* I - Job */
   else
     banner_page = 0;
 
-  if ((options = get_options(job, banner_page, copies, sizeof(copies), title,
-                             sizeof(title))) == NULL)
+  if ((options = get_options(job, banner_page, !strcmp(final_content_type, "FINAL_CONTENT_TYPE=image/pwg-raster"),
+                             copies, sizeof(copies), title, sizeof(title))) == NULL)
   {
     abort_message = "Stopping job because the scheduler ran out of memory.";
 
@@ -3663,6 +3663,7 @@ finalize_job(cupsd_job_t *job,		/* I - Job */
 static char *				/* O - Options string */
 get_options(cupsd_job_t *job,		/* I - Job */
             int         banner_page,	/* I - Printing a banner page? */
+            int         pwg_raster,	/* I - Rendering PWG raster? */
 	    char        *copies,	/* I - Copies buffer */
 	    size_t      copies_size,	/* I - Size of copies buffer */
 	    char        *title,		/* I - Title buffer */
@@ -3968,6 +3969,10 @@ get_options(cupsd_job_t *job,		/* I - Job */
       num_pwgppds = cupsAddOption("faxPrefix", buffer, num_pwgppds, &pwgppds);
     }
   }
+
+  // Keep the requested color mode and tell the raster filter which encoding to use.
+  if (pwg_raster && pc && pc->pwg_black_only)
+    num_pwgppds = cupsAddOption("pwg-raster-document-type", "black_1", num_pwgppds, &pwgppds);
 
  /*
   * Figure out how much room we need...
