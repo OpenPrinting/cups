@@ -1060,13 +1060,22 @@ _cupsRasterReadPixels(
   if (!r->compressed)
   {
     // Read without compression...
-    r->remaining -= len / r->header.cupsBytesPerLine;
+    unsigned long long	bytes_remaining = (unsigned long long)r->remaining * r->header.cupsBytesPerLine - r->rowoffset;
+					// Remaining bytes in page
+    unsigned long long	total;		// Bytes consumed from current line
+
+    if ((unsigned long long)len > bytes_remaining)
+      len = (unsigned)bytes_remaining;
 
     if (cups_raster_io(r, p, len) < (ssize_t)len)
     {
       DEBUG_puts("1_cupsRasterReadPixels: Read error, returning 0.");
       return (0);
     }
+
+    total         = (unsigned long long)r->rowoffset + len;
+    r->remaining -= (unsigned)(total / r->header.cupsBytesPerLine);
+    r->rowoffset  = (unsigned)(total % r->header.cupsBytesPerLine);
 
     // Swap bytes as needed...
     if (r->swapped &&
@@ -1236,9 +1245,9 @@ _cupsRasterReadPixels(
     p         += bytes;
   }
 
-  DEBUG_printf("1_cupsRasterReadPixels: Returning %u", len);
+  DEBUG_printf("1_cupsRasterReadPixels: Returning %u", len - remaining);
 
-  return (len);
+  return (len - remaining);
 }
 
 
@@ -1829,6 +1838,8 @@ cups_raster_update(cups_raster_t *r)	// I - Raster stream
     r->remaining = r->header.cupsHeight * r->header.cupsNumColors;
   else
     r->remaining = r->header.cupsHeight;
+
+  r->rowoffset = 0;
 
   // Validate the page header...
   if (r->header.cupsNumColors > 15)

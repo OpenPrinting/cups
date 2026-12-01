@@ -528,6 +528,90 @@ do_raster_tests(cups_mode_t mode)	// O - Write mode
   cupsRasterClose(r);
   fclose(fp);
 
+  // Test partial, sub-line, and multi-line reads on the 4-page raster file...
+  if (!errors)
+  {
+    static const unsigned read_lens[4] = { 300, 512, 1536, 2000 };
+					// Non-aligned, sub-line, multi-line, and EOF chunk sizes
+    unsigned		total_bytes, offset, expected, bytes;
+					// Page byte tracking
+
+    testBegin("cupsRasterReadPixels(%s partial)", modes[mode]);
+
+    if ((fp = fopen("test.raster", "rb")) == NULL ||
+        (r = cupsRasterOpen(fileno(fp), CUPS_RASTER_READ)) == NULL)
+    {
+      testEndMessage(false, "%s", fp ? cupsRasterGetErrorString() : strerror(errno));
+      if (fp)
+        fclose(fp);
+      return (1);
+    }
+
+    for (page = 0; page < 4 && !errors; page ++)
+    {
+      if (!cupsRasterReadHeader2(r, &header))
+      {
+        testEndMessage(false, "page %u header: %s", page + 1, cupsRasterGetErrorString());
+        errors ++;
+        break;
+      }
+
+      total_bytes = header.cupsHeight * header.cupsBytesPerLine;
+      for (offset = 0; offset < total_bytes && !errors; offset += bytes)
+      {
+        expected = (total_bytes - offset < read_lens[page]) ? (total_bytes - offset) : read_lens[page];
+        memset(data, 0xa5, read_lens[page]);
+        if ((bytes = cupsRasterReadPixels(r, data, read_lens[page])) != expected)
+        {
+          testEndMessage(false, "page %u offset %u returned %u, expected %u", page + 1, offset, bytes, expected);
+          errors ++;
+          break;
+        }
+
+        for (x = 0; x < read_lens[page]; x ++)
+        {
+          unsigned	row = (offset + x) / header.cupsBytesPerLine,
+			col = (offset + x) % header.cupsBytesPerLine;
+          unsigned char	want = (x >= expected) ? 0xa5 : (row < 64) ? 0 : (row < 128) ? (unsigned char)col : (row < 192) ? 255 : (unsigned char)(col / 4);
+
+          if (data[x] != want)
+          {
+            testEndMessage(false, "page %u offset %u byte %u was %02x, expected %02x", page + 1, offset, x, data[x], want);
+            errors ++;
+            break;
+          }
+        }
+      }
+
+      if (!errors)
+      {
+        memset(data, 0xa5, read_lens[page]);
+        if ((bytes = cupsRasterReadPixels(r, data, read_lens[page])) != 0)
+        {
+          testEndMessage(false, "page %u post-page read returned %u, expected 0", page + 1, bytes);
+          errors ++;
+        }
+        else if (data[0] != 0xa5 || memcmp(data, data + 1, read_lens[page] - 1))
+        {
+          testEndMessage(false, "page %u post-page read modified buffer", page + 1);
+          errors ++;
+        }
+      }
+    }
+
+    if (!errors && cupsRasterReadHeader2(r, &header))
+    {
+      testEndMessage(false, "unexpected extra page");
+      errors ++;
+    }
+
+    if (!errors)
+      testEnd(true);
+
+    cupsRasterClose(r);
+    fclose(fp);
+  }
+
   return (errors);
 }
 

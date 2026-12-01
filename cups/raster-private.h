@@ -55,7 +55,8 @@ struct _cups_raster_s			// Raster stream data
   size_t		iostart,	// Start of read/write buffer
 			iocount;	// Number of bytes read/written
 #  endif // DEBUG
-  unsigned		apple_page_count;// Apple raster page count
+  unsigned		apple_page_count,// Apple raster page count
+			rowoffset;	// Byte offset in current uncompressed row
 };
 
 
