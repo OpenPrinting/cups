@@ -381,6 +381,7 @@ span.string {
 <li><a href="#cupsDNSSDServiceNew">cupsDNSSDServiceNew</a></li>
 <li><a href="#cupsDNSSDServicePublish">cupsDNSSDServicePublish</a></li>
 <li><a href="#cupsDNSSDServiceSetLocation">cupsDNSSDServiceSetLocation</a></li>
+<li><a href="#cupsDNSSDSetHostName">cupsDNSSDSetHostName</a></li>
 <li><a href="#cupsDirClose">cupsDirClose</a></li>
 <li><a href="#cupsDirOpen">cupsDirOpen</a></li>
 <li><a href="#cupsDirRead">cupsDirRead</a></li>
@@ -600,6 +601,7 @@ span.string {
 <li><a href="#cupsUser">cupsUser</a></li>
 <li><a href="#cupsUserAgent">cupsUserAgent</a></li>
 <li><a href="#cupsWriteRequestData">cupsWriteRequestData</a></li>
+<li><a href="#encode_options">encode_options</a></li>
 <li><a href="#httpAcceptConnection">httpAcceptConnection</a></li>
 <li><a href="#httpAddrClose">httpAddrClose</a></li>
 <li><a href="#httpAddrConnect2">httpAddrConnect2</a></li>
@@ -2172,7 +2174,7 @@ the element is appended to the end of the array.
 <h4 class="returnvalue">Return Value</h4>
 <p class="description"><code>true</code> on success, <code>false</code> on failure</p>
 <h4 class="discussion">Discussion</h4>
-<p class="discussion">Note: The array MUST be created using the <a href="#_cupsArrayNewStrings"><code>_cupsArrayNewStrings</code></a>
+<p class="discussion">Note: The array MUST be created using the <a href="#cupsArrayNewStrings"><code>cupsArrayNewStrings</code></a>
 function. Duplicate strings are NOT added. If the string pointer &quot;s&quot; is NULL
 or the empty string, no strings are added to the array.
 
@@ -2678,7 +2680,7 @@ associated with the destination.
 
 </p>
 <h3 class="function"><a id="cupsCopyCredentials">cupsCopyCredentials</a></h3>
-<p class="description"></p>
+<p class="description">Copy the X.509 certificate chain to a string.</p>
 <p class="code">
 <span class="reserved">char</span> *cupsCopyCredentials(<span class="reserved">const</span> <span class="reserved">char</span> *path, <span class="reserved">const</span> <span class="reserved">char</span> *common_name);</p>
 <h4 class="parameters">Parameters</h4>
@@ -2689,9 +2691,9 @@ associated with the destination.
 <td class="description">Common name</td></tr>
 </tbody></table>
 <h4 class="returnvalue">Return Value</h4>
-<p class="description">Copy the X.509 certificate chain to a string.</p>
+<p class="description">PEM-encoded certificate(s)</p>
 <h3 class="function"><a id="cupsCopyCredentialsKey">cupsCopyCredentialsKey</a></h3>
-<p class="description"></p>
+<p class="description">Copy the private key to a string.</p>
 <p class="code">
 <span class="reserved">char</span> *cupsCopyCredentialsKey(<span class="reserved">const</span> <span class="reserved">char</span> *path, <span class="reserved">const</span> <span class="reserved">char</span> *common_name);</p>
 <h4 class="parameters">Parameters</h4>
@@ -2702,7 +2704,7 @@ associated with the destination.
 <td class="description">Common name</td></tr>
 </tbody></table>
 <h4 class="returnvalue">Return Value</h4>
-<p class="description">Copy the private key to a string.</p>
+<p class="description">PEM-encoded private key</p>
 <h3 class="function"><a id="cupsCopyCredentialsPublicKey">cupsCopyCredentialsPublicKey</a></h3>
 <p class="description">Copy the public key for a X.509 certificate request.</p>
 <p class="code">
@@ -3273,9 +3275,9 @@ browse_cb(
 <p class="description">Computer name or <code>NULL</code> on error</p>
 <h4 class="discussion">Discussion</h4>
 <p class="discussion">This function copies the current human-readable name (&quot;My Computer&quot;) to the
-provided buffer.  The &quot;dnssd&quot; parameter is a DNS-SD context created with
-<a href="#cupsDNSSDNew"><code>cupsDNSSDNew</code></a>.  The &quot;buffer&quot; parameter points to a character array of
-at least 128 bytes and the &quot;bufsize&quot; parameter specifies the actual size of
+provided buffer.  The &quot;dnssd&quot; argument is a DNS-SD context created with
+<a href="#cupsDNSSDNew"><code>cupsDNSSDNew</code></a>.  The &quot;buffer&quot; argument points to a character array of
+at least 128 bytes and the &quot;bufsize&quot; argument specifies the actual size of
 the array.</p>
 <h3 class="function"><a id="cupsDNSSDCopyHostName">cupsDNSSDCopyHostName</a></h3>
 <p class="description">Copy the current mDNS hostname for the system.</p>
@@ -3294,9 +3296,9 @@ the array.</p>
 <p class="description">mDNS hostname or <code>NULL</code> on error</p>
 <h4 class="discussion">Discussion</h4>
 <p class="discussion">This function copies the current mDNS hostname (&quot;hostname.local&quot;) to the
-provided buffer.  The &quot;dnssd&quot; parameter is a DNS-SD context created with
-<a href="#cupsDNSSDNew"><code>cupsDNSSDNew</code></a>.  The &quot;buffer&quot; parameter points to a character array of
-at least 70 bytes and the &quot;bufsize&quot; parameter specifies the actual size of
+provided buffer.  The &quot;dnssd&quot; argument is a DNS-SD context created with
+<a href="#cupsDNSSDNew"><code>cupsDNSSDNew</code></a>.  The &quot;buffer&quot; argument points to a character array of
+at least 70 bytes and the &quot;bufsize&quot; argument specifies the actual size of
 the array.</p>
 <h3 class="function"><a id="cupsDNSSDDecodeTXT">cupsDNSSDDecodeTXT</a></h3>
 <p class="description">Decode a TXT record into key/value pairs.</p>
@@ -3406,7 +3408,7 @@ context.</p>
 <p class="description">Query request or <code>NULL</code> on error</p>
 <h4 class="discussion">Discussion</h4>
 <p class="discussion">This function creates a new DNS-SD query request for the specified full
-service name and DNS record type.  The &quot;fullname&quot; parameter specifies the
+service name and DNS record type.  The &quot;fullname&quot; argument specifies the
 full DNS name of the service (instance name, type, and domain) being queried.
 Responses to the query are reported using the required query callback
 function with the &quot;flags&quot; argument set to <code>CUPS_DNSSD_FLAGS_NONE</code> on success
@@ -3651,6 +3653,23 @@ specified coordinates and uncertainty are converted into a DNS LOC record
 for the service name label.  Only the &quot;wgs84&quot; CRSLABEL string is supported.<br>
 <br>
 You must call this function prior to <a href="#cupsDNSSDServiceAdd"><code>cupsDNSSDServiceAdd</code></a>.</p>
+<h3 class="function"><span class="info">&#160;CUPS v2.5&#160;</span><a id="cupsDNSSDSetHostName">cupsDNSSDSetHostName</a></h3>
+<p class="description">Set the mDNS hostname of the system.</p>
+<p class="code">
+<span class="reserved">bool</span> cupsDNSSDSetHostName(<a href="#cups_dnssd_t">cups_dnssd_t</a> *dnssd, <span class="reserved">const</span> <span class="reserved">char</span> *hostname);</p>
+<h4 class="parameters">Parameters</h4>
+<table class="list"><tbody>
+<tr><th>dnssd</th>
+<td class="description">DNS-SD context</td></tr>
+<tr><th>hostname</th>
+<td class="description">mDNS hostname</td></tr>
+</tbody></table>
+<h4 class="returnvalue">Return Value</h4>
+<p class="description"><code>true</code> on success, <code>false</code> on error</p>
+<h4 class="discussion">Discussion</h4>
+<p class="discussion">This function sets the mDNS hostname of the system.
+
+</p>
 <h3 class="function"><span class="info">&#160;CUPS 1.2&#160;</span><a id="cupsDirClose">cupsDirClose</a></h3>
 <p class="description">Close a directory.</p>
 <p class="code">
@@ -4155,7 +4174,7 @@ ssize_t cupsFilePutConf(<a href="#cups_file_t">cups_file_t</a> *fp, <span class=
 <h4 class="returnvalue">Return Value</h4>
 <p class="description">Number of bytes written or -1 on error</p>
 <h4 class="discussion">Discussion</h4>
-<p class="discussion">This function handles any comment escaping of the value.
+<p class="discussion">This function handles any escaping of the value.
 
 </p>
 <h3 class="function"><span class="info">&#160;CUPS 1.2&#160;</span><a id="cupsFilePuts">cupsFilePuts</a></h3>
@@ -6526,8 +6545,10 @@ expiration time set to the next recommended query time.  If the
 <p class="description">Identification information or <code>NULL</code> if none</p>
 <h4 class="discussion">Discussion</h4>
 <p class="discussion">This function retrieves the user ID token associated with a given access
-token.  The user ID information is cached until the token expires to minimize
-the overhead of communicating with the Authorization Server.
+token.  The user ID information is cached until the token expires, as saved
+by <a href="#cupsOAuthSaveTokens"><code>cupsOAuthSaveTokens</code></a>, or for 5 minutes when retreived from the
+Authorization Server to minimize communication overhead.  Only user
+information containing a subject (&quot;sub&quot;) is returned or cached.
 
 </p>
 <h3 class="function"><span class="info">&#160;CUPS 2.5&#160;</span><a id="cupsOAuthMakeAuthorizationURL">cupsOAuthMakeAuthorizationURL</a></h3>
@@ -6990,7 +7011,7 @@ page headers and copying only the version 1 data into the provided buffer.
 <h4 class="returnvalue">Return Value</h4>
 <p class="description">1 on success, 0 on failure/end-of-file</p>
 <h3 class="function"><a id="cupsRasterReadPixels">cupsRasterReadPixels</a></h3>
-<p class="description">Read raster pixels.</p>
+<p class="description">Read a line of raster pixels.</p>
 <p class="code">
 <span class="reserved">unsigned</span> cupsRasterReadPixels(<a href="#cups_raster_t">cups_raster_t</a> *r, <span class="reserved">unsigned</span> <span class="reserved">char</span> *p, <span class="reserved">unsigned</span> len);</p>
 <h4 class="parameters">Parameters</h4>
@@ -7005,9 +7026,9 @@ page headers and copying only the version 1 data into the provided buffer.
 <h4 class="returnvalue">Return Value</h4>
 <p class="description">Number of bytes read</p>
 <h4 class="discussion">Discussion</h4>
-<p class="discussion">For best performance, filters should read one or more whole lines.
-The &quot;cupsBytesPerLine&quot; value from the page header can be used to allocate
-the line buffer and as the number of bytes to read.</p>
+<p class="discussion">This function reads a single line of raster pixels from the stream &quot;r&quot;.  The
+buffer pointed by &quot;p&quot; and the length specified by &quot;len&quot; must use the line
+length from the <code>cupsBytesPerLine</code> member of the current page header.</p>
 <h3 class="function"><span class="info">&#160;DEPRECATED&#160;</span><a id="cupsRasterWriteHeader">cupsRasterWriteHeader</a></h3>
 <p class="description">Write a raster page header from a version 1 page
                             header structure.</p>
@@ -7045,7 +7066,7 @@ the line buffer and as the number of bytes to read.</p>
 
 </p>
 <h3 class="function"><a id="cupsRasterWritePixels">cupsRasterWritePixels</a></h3>
-<p class="description">Write raster pixels.</p>
+<p class="description">Write a line of raster pixels.</p>
 <p class="code">
 <span class="reserved">unsigned</span> cupsRasterWritePixels(<a href="#cups_raster_t">cups_raster_t</a> *r, <span class="reserved">unsigned</span> <span class="reserved">char</span> *p, <span class="reserved">unsigned</span> len);</p>
 <h4 class="parameters">Parameters</h4>
@@ -7060,9 +7081,9 @@ the line buffer and as the number of bytes to read.</p>
 <h4 class="returnvalue">Return Value</h4>
 <p class="description">Number of bytes written</p>
 <h4 class="discussion">Discussion</h4>
-<p class="discussion">For best performance, filters should write one or more whole lines.
-The &quot;cupsBytesPerLine&quot; value from the page header can be used to allocate
-the line buffer and as the number of bytes to write.</p>
+<p class="discussion">This function writes a single line of raster pixels to the stream &quot;r&quot;.  The
+buffer pointed by &quot;p&quot; and the length specified by &quot;len&quot; must use the line
+length from the <code>cupsBytesPerLine</code> member of the current page header.</p>
 <h3 class="function"><span class="info">&#160;CUPS 1.4&#160;</span><a id="cupsReadResponseData">cupsReadResponseData</a></h3>
 <p class="description">Read additional data after the IPP response.</p>
 <p class="code">
@@ -7400,7 +7421,7 @@ so in each thread for the same callback to be used.
 <tr><th>common_name</th>
 <td class="description">Default common name for server</td></tr>
 <tr><th>auto_create</th>
-<td class="description"><code>true</code> = automatically create self-signed certificates</td></tr>
+<td class="description"><code>1</code> = automatically create self-signed certificates</td></tr>
 </tbody></table>
 <h4 class="returnvalue">Return Value</h4>
 <p class="description"><code>1</code> on success, <code>0</code> on failure</p>
@@ -7782,6 +7803,23 @@ http_status_t cupsWriteRequestData(<a href="#http_t">http_t</a> *http, <span cla
 after <a href="#cupsStartDocument"><code>cupsStartDocument</code></a> to provide a document file.
 
 </p>
+<h3 class="function"><a id="encode_options">encode_options</a></h3>
+<p class="description">Encode options to the specified depth.</p>
+<p class="code">
+<span class="reserved">void</span> encode_options(<a href="#ipp_t">ipp_t</a> *ipp, <span class="reserved">int</span> num_options, <a href="#cups_option_t">cups_option_t</a> *options, ipp_tag_t group_tag, <span class="reserved">int</span> depth);</p>
+<h4 class="parameters">Parameters</h4>
+<table class="list"><tbody>
+<tr><th>ipp</th>
+<td class="description">IPP request/response</td></tr>
+<tr><th>num_options</th>
+<td class="description">Number of options</td></tr>
+<tr><th>options</th>
+<td class="description">Options</td></tr>
+<tr><th>group_tag</th>
+<td class="description">Group to encode</td></tr>
+<tr><th>depth</th>
+<td class="description">Depth of options/collections</td></tr>
+</tbody></table>
 <h3 class="function"><span class="info">&#160;CUPS 1.7&#160;</span><a id="httpAcceptConnection">httpAcceptConnection</a></h3>
 <p class="description">Accept a new HTTP client connection.</p>
 <p class="code">
@@ -10200,9 +10238,13 @@ size_t ippFileExpandVars(<a href="#ipp_file_t">ipp_file_t</a> *file, <span class
 <h4 class="returnvalue">Return Value</h4>
 <p class="description">Required size for expanded variables</p>
 <h4 class="discussion">Discussion</h4>
-<p class="discussion">This function expands IPP data file variables of the form &quot;$name&quot; and
-environment variables of the form &quot;$ENV[name]&quot; in the source string to the
-destination string.  The
+<p class="discussion">This function expands IPP data file variables in &quot;src&quot; of the form &quot;$name&quot; or
+&quot;${name}&quot; and environment variables of the form &quot;$ENV[name]&quot; in the source
+string to the destination buffer.  The destination buffer &quot;dst&quot; is filled up
+to &quot;dstsize - 1&quot; bytes to allow for a trailing NUL character.<br>
+<br>
+The return value is the actual required size for all expansions regardless of
+the value of &quot;dstsize&quot;.
 
 </p>
 <h3 class="function"><span class="info">&#160;CUPS 2.5&#160;</span><a id="ippFileGetAttribute">ippFileGetAttribute</a></h3>
@@ -10221,10 +10263,8 @@ destination string.  The
 <h4 class="returnvalue">Return Value</h4>
 <p class="description">Attribute or <code>NULL</code> if none</p>
 <h4 class="discussion">Discussion</h4>
-<p class="discussion">This function finds the first occurence of a named attribute in the current
-IPP attributes in the specified data file.  Unlike
-<a href="#ippFileGetAttributes"><code>ippFileGetAttributes</code></a>, this function does not clear the attribute
-state.
+<p class="discussion">This function finds the first occurrence of a named attribute in the current
+IPP attributes in the specified data file.
 
 </p>
 <h3 class="function"><span class="info">&#160;CUPS 2.5&#160;</span><a id="ippFileGetAttributes">ippFileGetAttributes</a></h3>
@@ -11490,12 +11530,13 @@ the <a href="#ippNew"><code>ippNew</code></a>, <a href="#ippNewRequest"><code>ip
 The &quot;attr&quot; argument may be modified as a result of setting the value.<br>
 <br>
 Integer (<code>IPP_TAG_INTEGER</code>) values can be promoted to rangeOfInteger
-(<code>IPP_TAG_RANGE</code>) values, the various string tags can be promoted to name
-(<code>IPP_TAG_NAME</code>) or nameWithLanguage (<code>IPP_TAG_NAMELANG</code>) values, text
-(<code>IPP_TAG_TEXT</code>) values can be promoted to textWithLanguage
-(<code>IPP_TAG_TEXTLANG</code>) values, and all values can be demoted to the various
-out-of-band value tags such as no-value (<code>IPP_TAG_NOVALUE</code>). All other
-changes will be rejected.<br>
+(<code>IPP_TAG_RANGE</code>) values, keyword (<code>IPP_TAG_KEYWORD</code>) values can be promoted
+to name (<code>IPP_TAG_NAME</code>) or nameWithLanguage (<code>IPP_TAG_NAMELANG</code>) values,
+name (<code>IPP_TAG_NAME</code>) values can be promoted to nameWithLanguage
+(<code>IPP_TAG_NAMELANG</code>) values, text (<code>IPP_TAG_TEXT</code>) values can be promoted to
+textWithLanguage (<code>IPP_TAG_TEXTLANG</code>) values, and all values can be demoted
+to the various out-of-band value tags such as no-value (<code>IPP_TAG_NOVALUE</code>).
+All other changes will be rejected.<br>
 <br>
 Promoting a string attribute to nameWithLanguage or textWithLanguage adds the
 language code in the &quot;attributes-natural-language&quot; attribute or, if not
@@ -11880,7 +11921,7 @@ typedef enum <a href="#cups_cut_e">cups_cut_e</a> cups_cut_t;
 <h3 class="typedef"><a id="cups_dbcs_t">cups_dbcs_t</a></h3>
 <p class="description">DBCS Legacy 16-bit unit</p>
 <p class="code">
-typedef unsigned short cups_dbcs_t;
+typedef uint16_t cups_dbcs_t;
 </p>
 <h3 class="typedef"><a id="cups_dentry_t">cups_dentry_t</a></h3>
 <p class="description">Directory entry type</p>
@@ -12130,17 +12171,17 @@ typedef pthread_t cups_thread_t;
 <h3 class="typedef"><a id="cups_ucs2_t">cups_ucs2_t</a></h3>
 <p class="description">UCS-2 Unicode/ISO-10646 unit</p>
 <p class="code">
-typedef unsigned short cups_ucs2_t;
+typedef uint16_t cups_ucs2_t;
 </p>
 <h3 class="typedef"><a id="cups_ucs4_t">cups_ucs4_t</a></h3>
 <p class="description">UCS-4 Unicode/ISO-10646 unit</p>
 <p class="code">
-typedef unsigned long cups_ucs4_t;
+typedef uint32_t cups_ucs4_t;
 </p>
 <h3 class="typedef"><a id="cups_utf32_t">cups_utf32_t</a></h3>
 <p class="description">UTF-32 Unicode/ISO-10646 unit</p>
 <p class="code">
-typedef unsigned long cups_utf32_t;
+typedef uint32_t cups_utf32_t;
 </p>
 <h3 class="typedef"><a id="cups_utf8_t">cups_utf8_t</a></h3>
 <p class="description">UTF-8 Unicode/ISO-10646 unit</p>
@@ -12150,7 +12191,7 @@ typedef unsigned char cups_utf8_t;
 <h3 class="typedef"><a id="cups_vbcs_t">cups_vbcs_t</a></h3>
 <p class="description">VBCS Legacy 32-bit unit</p>
 <p class="code">
-typedef unsigned long cups_vbcs_t;
+typedef uint32_t cups_vbcs_t;
 </p>
 <h3 class="typedef"><a id="cups_whichjobs_t">cups_whichjobs_t</a></h3>
 <p class="description">Which jobs for <a href="#cupsGetJobs"><code>cupsGetJobs</code></a></p>
