@@ -135,6 +135,7 @@ cupsdSetBusyState(int working)          /* I - Doing significant work? */
   newbusy = (DirtyCleanTime ? 1 : 0) |
 	    ((working || cupsArrayCount(ActiveClients) > 0) ? 4 : 0);
 
+  cupsArraySave(PrintingJobs);
   for (job = (cupsd_job_t *)cupsArrayFirst(PrintingJobs);
        job;
        job = (cupsd_job_t *)cupsArrayNext(PrintingJobs))
@@ -149,6 +150,7 @@ cupsdSetBusyState(int working)          /* I - Doing significant work? */
 	break;
     }
   }
+  cupsArrayRestore(PrintingJobs);
 
   if (job)
     newbusy |= 2;
