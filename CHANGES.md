@@ -94,6 +94,7 @@ v2.4.21 - YYYY-MM-DD
 - Fixed `ppdEmitString` buffer overflow with certain custom values.
 - Fixed a memory leak on HTTP connections if the content coding for the current
   request or response is interrupted.
+- Fixed event logging of moved jobs.
 
 
 v2.4.20 - 2026-10-05

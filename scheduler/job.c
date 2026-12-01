@@ -2146,7 +2146,7 @@ cupsdMoveJob(cupsd_job_t     *job,	/* I - Job */
 		     "Stopping job prior to move.");
 
   cupsdAddEvent(CUPSD_EVENT_JOB_CONFIG_CHANGED, oldp, job,
-                "Job #%d moved from %s to %s.", job->id, olddest,
+                "Job #%d moved from %s to %s.", job->id, oldp ? oldp->name : "unknown",
 		p->name);
 
   cupsdSetString(&job->dest, p->name);
@@ -2157,7 +2157,7 @@ cupsdMoveJob(cupsd_job_t     *job,	/* I - Job */
     ippSetString(job->attrs, &attr, 0, p->uri);
 
   cupsdAddEvent(CUPSD_EVENT_JOB_STOPPED, p, job,
-                "Job #%d moved from %s to %s.", job->id, olddest,
+                "Job #%d moved from %s to %s.", job->id, oldp ? oldp->name : "unknown",
 		p->name);
 
   job->dirty = 1;
