@@ -1849,6 +1849,17 @@ ippDeleteAttribute(
 
     if (!current)
       return;
+
+   /*
+    * Invalidate cached pointers to the attribute we are about to free so that
+    * later iteration or value changes don't reference freed memory...
+    */
+
+    if (ipp->current == attr)
+      ipp->current = prev;
+
+    if (ipp->prev == attr)
+      ipp->prev = NULL;
   }
 
  /*

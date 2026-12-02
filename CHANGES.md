@@ -95,6 +95,8 @@ v2.4.21 - YYYY-MM-DD
 - Fixed a memory leak on HTTP connections if the content coding for the current
   request or response is interrupted.
 - Fixed event logging of moved jobs.
+- Fixed an issue when deleting an attribute while iterating over the attributes
+  in a message.
 
 
 v2.4.20 - 2026-10-05
