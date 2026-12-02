@@ -421,7 +421,8 @@ main(int  argc,				// I - Number of command-line arguments
   ipp_t		*request;		// Request
   ipp_attribute_t *media_col,		// media-col attribute
 		*media_size,		// media-size attribute
-		*attr;			// Other attribute
+		*attr,			// Other attribute
+		*next;			// Next attribute
   ipp_state_t	state;			// State
   size_t	length;			// Length of data
   cups_file_t	*fp;			// File pointer
@@ -871,6 +872,38 @@ main(int  argc,				// I - Number of command-line arguments
     else
     {
       testEnd(false);
+    }
+
+    ippDelete(request);
+
+    // Make sure deleting the attribute returned during iteration doesn't leave
+    // a dangling "find" pointer that causes a use-after-free on the next call...
+    request = ippNew();
+    ippAddString(request, IPP_TAG_OPERATION, IPP_TAG_CHARSET, "attributes-charset", NULL, "utf-8");
+    ippAddString(request, IPP_TAG_OPERATION, IPP_TAG_LANGUAGE, "attributes-natural-language", NULL, "en");
+    ippAddString(request, IPP_TAG_OPERATION, IPP_TAG_KEYWORD, "victim", NULL, "v");
+    ippAddString(request, IPP_TAG_OPERATION, IPP_TAG_KEYWORD, "sentinel", NULL, "s");
+
+    testBegin("ippDeleteAttribute() during iteration");
+    ippGetFirstAttribute(request);		// attributes-charset
+    ippGetNextAttribute(request);		// attributes-natural-language
+    attr = ippGetNextAttribute(request);		// victim
+    ippDeleteAttribute(request, attr);		// free victim; must not dangle
+    next = ippGetNextAttribute(request);	// reads the find pointer
+
+    if (!next || !ippGetName(next) || strcmp(ippGetName(next), "sentinel"))
+    {
+      testEndMessage(false, "got '%s', expected 'sentinel'", next ? ippGetName(next) : "(null)");
+      status = 1;
+    }
+    else if (ippGetNextAttribute(request) != NULL)
+    {
+      testEndMessage(false, "expected end of attributes after 'sentinel'");
+      status = 1;
+    }
+    else
+    {
+      testEnd(true);
     }
 
     ippDelete(request);

@@ -1757,6 +1757,7 @@ ippDeleteAttribute(
 {
   ipp_attribute_t	*current,	// Current attribute
 			*prev;		// Previous attribute
+  size_t		i;		// Looping var
 
 
   DEBUG_printf("ippDeleteAttribute(ipp=%p, attr=%p(%s))", (void *)ipp, (void *)attr, attr ? attr->name : "(null)");
@@ -1789,6 +1790,20 @@ ippDeleteAttribute(
 
     if (!current)
       return;
+
+    // Invalidate cached pointers to the attribute we are about to free so that
+    // later iteration or value changes don't reference freed memory...
+    if (ipp->current == attr)
+      ipp->current = prev;
+
+    if (ipp->prev == attr)
+      ipp->prev = NULL;
+
+    for (i = 0; i < _IPP_MAX_FIND; i ++)
+    {
+      if (ipp->fstack[i].attr == attr)
+	ipp->fstack[i].attr = prev;
+    }
   }
 
   // Free memory used by the attribute...
