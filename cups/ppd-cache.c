@@ -612,6 +612,10 @@ _ppdCacheCreateWithFile(
     {
       pc->product = strdup(value);
     }
+    else if (!_cups_strcasecmp(line, "PWGBlackOnly"))
+    {
+      pc->pwg_black_only = !_cups_strcasecmp(value, "true");
+    }
     else if (!_cups_strcasecmp(line, "SingleFile"))
     {
       pc->single_file = !_cups_strcasecmp(value, "true");
@@ -1819,6 +1823,13 @@ _ppdCacheCreateWithPPD(
     }
     while ((ppd_attr = ppdFindNextAttr(ppd, "cupsPreFilter", NULL)) != NULL);
   }
+
+  // IPP Everywhere PPDs use FastGray for packed black. Derive this from
+  // the available choices so existing queues also work after a cache rebuild.
+  color_model = ppdFindOption(ppd, "ColorModel");
+  pc->pwg_black_only = ppd->pcfilename && !strcmp(ppd->pcfilename, "ippeve.ppd") &&
+                       color_model && color_model->num_choices == 1 &&
+                       !strcmp(color_model->choices[0].choice, "FastGray");
 
   if ((ppd_attr = ppdFindAttr(ppd, "cupsSingleFile", NULL)) != NULL)
     pc->single_file = !_cups_strcasecmp(ppd_attr->value, "true");
@@ -3102,6 +3113,9 @@ _ppdCacheWriteFile(
   * Product, cupsFilter, cupsFilter2, and cupsPreFilter...
   */
 
+  if (pc->pwg_black_only)
+    cupsFilePutConf(fp, "PWGBlackOnly", "true");
+
   if (pc->product)
     cupsFilePutConf(fp, "Product", pc->product);
 
@@ -4269,7 +4283,9 @@ _ppdCreateFromIPP(char   *buffer,	/* I - Filename buffer */
   if ((defattr = ippFindAttribute(supported, "print-color-mode-default", IPP_TAG_KEYWORD)) == NULL)
     defattr = ippFindAttribute(supported, "output-mode-default", IPP_TAG_KEYWORD);
 
-  if ((attr = ippFindAttribute(supported, "urf-supported", IPP_TAG_KEYWORD)) == NULL)
+  if (is_pwg)
+    attr = ippFindAttribute(supported, "pwg-raster-document-type-supported", IPP_TAG_KEYWORD);
+  else if ((attr = ippFindAttribute(supported, "urf-supported", IPP_TAG_KEYWORD)) == NULL)
     if ((attr = ippFindAttribute(supported, "pwg-raster-document-type-supported", IPP_TAG_KEYWORD)) == NULL)
       if ((attr = ippFindAttribute(supported, "print-color-mode-supported", IPP_TAG_KEYWORD)) == NULL)
         attr = ippFindAttribute(supported, "output-mode-supported", IPP_TAG_KEYWORD);
@@ -4277,6 +4293,7 @@ _ppdCreateFromIPP(char   *buffer,	/* I - Filename buffer */
   if (attr)
   {
     int wrote_color = 0;
+    bool black_only = is_pwg && ippGetCount(attr) == 1 && ippContainsString(attr, "black_1");
     const char *default_color = NULL;	/* Default */
 
     if ((keyword = ippGetString(defattr, 0, NULL)) != NULL &&
@@ -4401,6 +4418,9 @@ _ppdCreateFromIPP(char   *buffer,	/* I - Filename buffer */
       }
     }
 
+    if (black_only)
+      default_color = "FastGray";
+
     if (default_color)
       cupsFilePrintf(fp, "*DefaultColorModel: %s\n", default_color);
     if (wrote_color)
@@ -4410,23 +4430,23 @@ _ppdCreateFromIPP(char   *buffer,	/* I - Filename buffer */
     {
       // Standard presets for color mode and quality...
       if (have_qdraft)
-	cupsFilePuts(fp,
+	cupsFilePrintf(fp,
 		     "*APPrinterPreset Gray_with_Paper_Auto-Detect_-_Draft/Draft B&W: \"\n"
-		     "  *cupsPrintQuality Draft *ColorModel Gray\n"
+		     "  *cupsPrintQuality Draft *ColorModel %s\n"
 		     "  com.apple.print.preset.graphicsType General\n"
 		     "  com.apple.print.preset.quality low\n"
 		     "  com.apple.print.preset.media-front-coating autodetect\n"
 		     "  com.apple.print.preset.output-mode monochrome\"\n"
-		     "*End\n");
-      cupsFilePuts(fp,
+		     "*End\n", black_only ? "FastGray" : "Gray");
+      cupsFilePrintf(fp,
                    "*APPrinterPreset Gray_with_Paper_Auto-Detect/Black and White: \"\n"
-		   "  *cupsPrintQuality Normal *ColorModel Gray\n"
+		   "  *cupsPrintQuality Normal *ColorModel %s\n"
 		   "  com.apple.print.preset.graphicsType General\n"
 		   "  com.apple.print.preset.quality mid\n"
 		   "  com.apple.print.preset.media-front-coating autodetect\n"
 		   "  com.apple.print.preset.output-mode monochrome\"\n"
-		   "*End\n");
-      if (strcmp(default_color, "Gray"))
+		   "*End\n", black_only ? "FastGray" : "Gray");
+      if (!black_only && strcmp(default_color, "Gray"))
 	cupsFilePuts(fp,
 		     "*APPrinterPreset Color_with_Paper_Auto-Detect/Color: \"\n"
 		     "  *cupsPrintQuality Normal *ColorModel RGB\n"
