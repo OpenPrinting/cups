@@ -48,6 +48,14 @@ For Fedora you can install these packages:
          systemd-devel libusb1-devel zlib-devel
 
 
+For openSUSE you can install these packages:
+
+    sudo zypper install autoconf make automake gcc gcc-c++ \
+         avahi libavahi-devel \
+         libopenssl-devel krb5-devel krb5 nss-mdns pam-devel \
+         systemd-devel libusb-1_0-devel zlib-devel
+
+
 Configuration
 -------------
 
