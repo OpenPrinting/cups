@@ -10,7 +10,7 @@ v2.4.21 - YYYY-MM-DD
 - SECURITY-4.3: The IPP parser workaround for broken out-of-band values could
   yield NULL string pointers that later caused a crash (GHSA-x75c-fjjg-wmmp)
 - SECURITY-3.3: The scheduler did not protect against malicious clients that
-  held multiple open print jobs (CVE-2026-107885)
+  held multiple open print jobs (CVE-2026-107885 / GHSA-hhw5-qqmc-p6rg)
 - SECURITY-3.3: Job ticket comments could cause the scheduler to crash
   (CVE-2026-107655)
 - SECURITY-3.3: The scheduler did not prevent malicious clients from changing
@@ -113,11 +113,11 @@ v2.4.20 - 2026-10-05
 - SECURITY-4.3: The `cupsUTF32toUTF8` function incorrectly treated UTF-32
   values as 64-bit (CVE-2026-87875)
 - SECURITY-4.1: Held jobs for temporary print queues could crash the scheduler
-  (GHSA-qqm8-4q5h-jg55)
+  (CVE-2026-107888 / GHSA-qqm8-4q5h-jg55)
 - SECURITY-3.3: The backend did not sanitize IPP attribute strings
   (CVE-2026-55453)
 - SECURITY-3.3: The scheduler did not filter out group separators from job
-  submissions (GHSA-wjc4-qhjr-5m5x)
+  submissions (CVE-2026-107890 / GHSA-wjc4-qhjr-5m5x)
 - SECURITY-3.0: Quota and policy operations did not treat usernames as case-
   sensitive (CVE-2026-87876)
 - SECURITY-3.0: The scheduler's startup permission checks were vulnerable to
@@ -126,7 +126,7 @@ v2.4.20 - 2026-10-05
 - SECURITY-2.5: The 'mailto' notifier did not sanitize the recipient address
   provided to the sendmail command (CVE-2026-105326)
 - SECURITY-2.3: The scheduler could crash when modifying a class
-  (GHSA-pwg4-pv39-8c22)
+  (CVE-2026-107886 / GHSA-pwg4-pv39-8c22)
 - Increased the size of the SNMP supply name buffer used by the network backends
   (Issue #1604)
 - The USB backend now clears a halt on USB errors (Issue #1606)
