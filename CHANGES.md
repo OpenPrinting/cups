@@ -1,6 +1,11 @@
 CHANGES - OpenPrinting CUPS
 ===========================
 
+v2.4.22 - YYYY-MM-DD
+--------------------
+
+- Fixed some EPSON dot matrix driver issues (Issue #1843, Issue #1844)
+
 
 v2.4.21 - 2026-12-08
 --------------------
@@ -95,7 +100,6 @@ v2.4.21 - 2026-12-08
 - Fixed a potential integer overflow with `pwgMediaForPWG`.
 - Fixed a scheduler issue with the encoding of "octetString" options for
   filters (Issue #1831)
-- Fixed some EPSON dot matrix driver issues (Issue #1843, Issue #1844)
 - Fixed scheduler handling of CUPS-Get-PPD with a class without a printer or
   PPD (Issue #1851)
 - Fixed the loading of the default DigestOptions value.
