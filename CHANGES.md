@@ -91,6 +91,8 @@ v2.4.21 - YYYY-MM-DD
 - Fixed a potential integer overflow with `pwgMediaForPWG`.
 - Fixed a scheduler issue with the encoding of "octetString" options for
   filters (Issue #1831)
+- Fixed scheduler handling of CUPS-Get-PPD with a class without a printer or
+  PPD (Issue #1851)
 - Fixed the loading of the default DigestOptions value.
 - Fixed issues related to extension tag values.
 - Fixed `httpAddrListen` error handling on Windows.
