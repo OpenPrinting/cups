@@ -58,6 +58,8 @@ v2.4.21 - YYYY-MM-DD
 - Updated the documentation for `cupsRasterRead/WritePixels` to be explicit that
   only a single line of raster pixels can be read/written at a time
   (Issue #1838)
+- Updated `ippValidateAttribute` to allow mixed case for naturalLanguage values
+  (Issue #1853)
 - Updated the HTTP parser to strip trailing whitespace in header values, reject
   unknown transfer encodings.
 - Updated the HTTP parser to skip trailer headers and chunk extensions.
@@ -88,7 +90,7 @@ v2.4.21 - YYYY-MM-DD
   restarted (Issue #1837)
 - Fixed a potential integer overflow with `pwgMediaForPWG`.
 - Fixed a scheduler issue with the encoding of "octetString" options for
-  filters (Issue 1831)
+  filters (Issue #1831)
 - Fixed the loading of the default DigestOptions value.
 - Fixed issues related to extension tag values.
 - Fixed `httpAddrListen` error handling on Windows.

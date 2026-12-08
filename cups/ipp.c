@@ -4431,7 +4431,7 @@ ippValidateAttribute(
 			 "|"
 			 "[a-z]{1,3}(-[a-z][0-9]{2,8}){1,2}"	/* grandfathered */
 			 ")$",
-			 REG_NOSUB | REG_EXTENDED)) != 0)
+			 REG_NOSUB | REG_EXTENDED | REG_ICASE)) != 0)
         {
           char	temp[256];		/* Temporary error string */
 
@@ -4475,14 +4475,14 @@ ippValidateAttribute(
 
         if ((i = regcomp(&re,
 			 "^"
-			 "[-a-zA-Z0-9!#$&.+^_]{1,127}"		/* type-name */
+			 "[-a-z0-9!#$&.+^_]{1,127}"		/* type-name */
 			 "/"
-			 "[-a-zA-Z0-9!#$&.+^_]{1,127}"		/* subtype-name */
-			 "(;[-a-zA-Z0-9!#$&.+^_]{1,127}="	/* parameter= */
-			 "([-a-zA-Z0-9!#$&.+^_]{1,127}|\"[^\"]*\"))*"
+			 "[-a-z0-9!#$&.+^_]{1,127}"		/* subtype-name */
+			 "(;[-a-z0-9!#$&.+^_]{1,127}="	/* parameter= */
+			 "([-a-z0-9!#$&.+^_]{1,127}|\"[^\"]*\"))*"
 			 					/* value */
 			 "$",
-			 REG_NOSUB | REG_EXTENDED)) != 0)
+			 REG_NOSUB | REG_EXTENDED | REG_ICASE)) != 0)
         {
           char	temp[256];		/* Temporary error string */
 
