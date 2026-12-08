@@ -970,8 +970,10 @@ httpSeparateURI(
     // Yes, extract it...
     uri += 2;
 
-    // Grab the username, if any...
-    if ((sep = strpbrk(uri, "@/")) != NULL && *sep == '@')
+    // Grab the username, if any...  The authority component ends at the
+    // first "/", "?", or "#" (RFC 3986 section 3.2), so only an "@" that
+    // comes before those characters separates the userinfo from the host.
+    if ((sep = strpbrk(uri, "@/?#")) != NULL && *sep == '@')
     {
       // Get a username:password combo...
       uri = http_copy_decode(username, uri, (size_t)usernamelen, "@", decoding & HTTP_URI_CODING_USERNAME);
