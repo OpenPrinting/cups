@@ -28,6 +28,7 @@
  */
 
 static int	do_ppd_tests(const char *filename, int num_options, cups_option_t *options);
+static int	do_pwg_black_tests(void);
 static int	do_ps_tests(void);
 static void	print_changes(cups_page_header2_t *header, cups_page_header2_t *expected);
 
@@ -1114,6 +1115,7 @@ main(int  argc,				/* I - Number of command-line arguments */
       status ++;
     }
 
+    status += do_pwg_black_tests();
     status += do_ps_tests();
   }
   else if (!strcmp(argv[1], "--raster"))
@@ -1525,6 +1527,73 @@ do_ppd_tests(const char    *filename,	/* I - PPD file */
 
     return (0);
   }
+}
+
+
+/*
+ * 'do_pwg_black_tests()' - Check driverless PWG color choices and their cache.
+ */
+
+static int
+do_pwg_black_tests(void)
+{
+  static const char * const types[] = { "black_1", "sgray_8" };
+  int           count, status = 0;
+  char          filename[1024], cachefile[1024];
+  int           fd;
+  ipp_t         *attrs = ippNew();
+  ppd_file_t    *ppd;
+  ppd_option_t  *model;
+  ppd_attr_t    *preset;
+  _ppd_cache_t  *pc;
+
+  ippAddString(attrs, IPP_TAG_PRINTER, IPP_TAG_URI, "printer-uri-supported", NULL, "ipp://localhost/ipp/print");
+  ippAddString(attrs, IPP_TAG_PRINTER, IPP_TAG_MIMETYPE, "document-format-supported", NULL, "image/pwg-raster");
+  ippAddResolution(attrs, IPP_TAG_PRINTER, "pwg-raster-document-resolution-supported", IPP_RES_PER_INCH, 600, 600);
+  ippAddString(attrs, IPP_TAG_PRINTER, IPP_TAG_KEYWORD, "media-supported", NULL, "iso_a4_210x297mm");
+  ippAddString(attrs, IPP_TAG_PRINTER, IPP_TAG_KEYWORD, "print-color-mode-default", NULL, "monochrome");
+
+  for (count = 1; count <= 2; count ++)
+  {
+    ipp_attribute_t *supported = ippAddStrings(attrs, IPP_TAG_PRINTER, IPP_TAG_KEYWORD, "pwg-raster-document-type-supported", count, NULL, types);
+    bool passed = false;
+
+    printf("IPP Everywhere PPD with %s: ", count == 1 ? "black_1" : "black_1 and sgray_8");
+    if (_ppdCreateFromIPP(filename, sizeof(filename), attrs))
+    {
+      if ((ppd = ppdOpenFile(filename)) != NULL)
+      {
+        model  = ppdFindOption(ppd, "ColorModel");
+        preset = ppdFindAttr(ppd, "APPrinterPreset", "Gray_with_Paper_Auto-Detect");
+        pc     = _ppdCacheCreateWithPPD(NULL, ppd);
+        if (model && !strcmp(model->defchoice, count == 1 ? "FastGray" : "Gray") &&
+            preset && strstr(preset->value, count == 1 ? "*ColorModel FastGray" : "*ColorModel Gray") &&
+            pc && pc->pwg_black_only == (count == 1) &&
+            (fd = cupsCreateTempFd(NULL, NULL, cachefile, sizeof(cachefile))) >= 0)
+        {
+          close(fd);
+          if (_ppdCacheWriteFile(pc, cachefile, NULL))
+          {
+            _ppdCacheDestroy(pc);
+            pc = _ppdCacheCreateWithFile(cachefile, NULL);
+            passed = pc && pc->pwg_black_only == (count == 1);
+          }
+          unlink(cachefile);
+        }
+        _ppdCacheDestroy(pc);
+        ppdClose(ppd);
+      }
+      unlink(filename);
+    }
+
+    puts(passed ? "PASS" : "FAIL");
+    if (!passed)
+      status ++;
+    ippDeleteAttribute(attrs, supported);
+  }
+
+  ippDelete(attrs);
+  return (status);
 }
 
 
