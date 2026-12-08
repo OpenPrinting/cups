@@ -7530,6 +7530,7 @@ get_ppd(cupsd_client_t  *con,		/* I - Client connection */
     else if (dtype & CUPS_PRINTER_CLASS)
     {
       for (i = 0; i < dest->num_printers; i ++)
+      {
         if (!(dest->printers[i]->type & CUPS_PRINTER_CLASS))
 	{
 	  snprintf(filename, sizeof(filename), "%s/ppd/%s.ppd", ServerRoot, dest->printers[i]->name);
@@ -7537,15 +7538,15 @@ get_ppd(cupsd_client_t  *con,		/* I - Client connection */
           if (!access(filename, 0))
 	    break;
         }
+      }
 
-      if (i < dest->num_printers)
-        dest = dest->printers[i];
-      else
+      if (i >= dest->num_printers)
       {
-	send_ipp_status(con, IPP_STATUS_CUPS_SEE_OTHER, _("See remote printer."));
-        ippAddString(con->response, IPP_TAG_OPERATION, IPP_TAG_URI, "printer-uri", NULL, dest->printers[0]->uri);
+	send_ipp_status(con, IPP_STATUS_ERROR_NOT_FOUND, _("No PPD for class."));
         return;
       }
+
+      dest = dest->printers[i];
     }
 
    /*
