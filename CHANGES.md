@@ -5,6 +5,8 @@ CHANGES - OpenPrinting CUPS
 v2.4.21 - 2026-12-08
 --------------------
 
+- SECURITY-5.5: Mitigated DoS via deffered chunks on IPP connections
+  (CVE-2026-118978)
 - SECURITY-5.5: The scheduler could hang saving authentication information
   (GHSA-8g82-45xh-j7qh)
 - SECURITY-4.3: The IPP parser workaround for broken out-of-band values could
