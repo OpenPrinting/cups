@@ -112,7 +112,6 @@ main(int  argc,				/* I - Number of command-line args */
   cupsd_job_t		*job;		/* Current job */
   cupsd_listener_t	*lis;		/* Current listener */
   time_t		current_time,	/* Current time */
-			activity,	/* Client activity timer */
 			senddoc_time,	/* Send-Document time */
 			expire_time,	/* Subscription expire time */
 			report_time,	/* Malloc/client/job report time */
@@ -1014,10 +1013,16 @@ main(int  argc,				/* I - Number of command-line args */
       * Check the activity and close old clients...
       */
 
-      activity = current_time - Timeout;
-      if (httpGetActivity(con->http) < activity && !con->pipe_pid)
+      if (httpGetActivity(con->http) < (current_time - Timeout) && !con->pipe_pid && !con->request)
       {
         cupsdLogMessage(CUPSD_LOG_DEBUG, "Closing client %d after %d seconds of inactivity.", con->number, Timeout);
+
+        cupsdCloseClient(con);
+        continue;
+      }
+      else if (httpGetActivity(con->http) < (current_time - TimeoutBusy) && (con->pipe_pid || con->request))
+      {
+        cupsdLogMessage(CUPSD_LOG_DEBUG, "Closing client %d after %d seconds of inactivity.", con->number, TimeoutBusy);
 
         cupsdCloseClient(con);
         continue;
@@ -1665,11 +1670,16 @@ select_timeout(int fds)			/* I - Number of descriptors returned */
   for (con = (cupsd_client_t *)cupsArrayFirst(Clients);
        con;
        con = (cupsd_client_t *)cupsArrayNext(Clients))
-    if ((httpGetActivity(con->http) + Timeout) < timeout)
+  {
+    time_t contimeout = httpGetActivity(con->http) +
+                      ((con->pipe_pid || con->request) ? TimeoutBusy : Timeout);
+
+    if (contimeout < timeout)
     {
-      timeout = httpGetActivity(con->http) + Timeout;
+      timeout = contimeout;
       why     = "timeout a client connection";
     }
+  }
 
  /*
   * Write out changes to configuration and state files...
