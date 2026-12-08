@@ -27,6 +27,7 @@
  * Local functions...
  */
 
+static int	do_custom_param_tests(void);
 static int	do_ppd_tests(const char *filename, int num_options, cups_option_t *options);
 static int	do_ps_tests(void);
 static void	print_changes(cups_page_header2_t *header, cups_page_header2_t *expected);
@@ -1114,6 +1115,7 @@ main(int  argc,				/* I - Number of command-line arguments */
       status ++;
     }
 
+    status += do_custom_param_tests();
     status += do_ps_tests();
   }
   else if (!strcmp(argv[1], "--raster"))
@@ -1476,6 +1478,67 @@ main(int  argc,				/* I - Number of command-line arguments */
   ppdClose(ppd);
 
   return (status);
+}
+
+
+/*
+ * 'do_custom_param_tests()' - Test that bad custom page size parameters are rejected.
+ */
+
+static int				/* O - Number of errors */
+do_custom_param_tests(void)
+{
+  int		i;			/* Looping var */
+  int		errors = 0;		/* Number of errors */
+  cups_file_t	*fp;			/* PPD file */
+  ppd_file_t	*ppd;			/* PPD */
+  ppd_status_t	err;			/* Last error in file */
+  int		line;			/* Line number in file */
+  static const char * const params[] =	/* Bad parameter lines */
+  {
+    "*ParamCustomPageSize Width: 1 string 0 43200",
+    "*ParamCustomPageSize width: 1 string 0 43200",
+    "*ParamCustomPageSize WIDTH: 1 string 0 43200",
+    "*ParamCustomPageSize height: 2 string 0 43200",
+    "*ParamCustomPageSize orientation: 5 points 0 0",
+    "*ParamCustompagesize width: 1 string 0 43200"
+  };
+
+
+  for (i = 0; i < (int)(sizeof(params) / sizeof(params[0])); i ++)
+  {
+    printf("ppdOpenFile(\"%s\"): ", params[i]);
+
+    if ((fp = cupsFileOpen("testppd.ppd", "w")) == NULL)
+    {
+      printf("FAIL (%s)\n", strerror(errno));
+      errors ++;
+      continue;
+    }
+
+    cupsFilePuts(fp, "*PPD-Adobe: \"4.3\"\n");
+    cupsFilePuts(fp, "*CustomPageSize True: \"pop pop pop pop pop\"\n");
+    cupsFilePrintf(fp, "%s\n", params[i]);
+    cupsFileClose(fp);
+
+    if ((ppd = ppdOpenFile("testppd.ppd")) != NULL)
+    {
+      puts("FAIL (bad parameter type accepted)");
+      ppdClose(ppd);
+      errors ++;
+    }
+    else if ((err = ppdLastError(&line)) != PPD_BAD_CUSTOM_PARAM)
+    {
+      printf("FAIL (%s on line %d)\n", ppdErrorString(err), line);
+      errors ++;
+    }
+    else
+      puts("PASS");
+  }
+
+  unlink("testppd.ppd");
+
+  return (errors);
 }
 
 

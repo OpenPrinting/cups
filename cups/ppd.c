@@ -1060,11 +1060,11 @@ _ppdOpen(
 	goto error;
       }
 
-      if (!strcmp(coption->keyword, "PageSize") &&
-          (((!strcmp(name, "Width") || !strcmp(name, "Height") ||
-             !strcmp(name, "WidthOffset") || !strcmp(name, "HeightOffset")) &&
+      if (!_cups_strcasecmp(coption->keyword, "PageSize") &&
+          (((!_cups_strcasecmp(name, "Width") || !_cups_strcasecmp(name, "Height") ||
+             !_cups_strcasecmp(name, "WidthOffset") || !_cups_strcasecmp(name, "HeightOffset")) &&
             cparam->type != PPD_CUSTOM_POINTS) ||
-           (!strcmp(name, "Orientation") && cparam->type != PPD_CUSTOM_INT)))
+           (!_cups_strcasecmp(name, "Orientation") && cparam->type != PPD_CUSTOM_INT)))
       {
         pg->ppd_status = PPD_BAD_CUSTOM_PARAM;
 
@@ -1075,14 +1075,14 @@ _ppdOpen(
       * Now special-case for CustomPageSize...
       */
 
-      if (!strcmp(coption->keyword, "PageSize"))
+      if (!_cups_strcasecmp(coption->keyword, "PageSize"))
       {
-	if (!strcmp(name, "Width"))
+	if (!_cups_strcasecmp(name, "Width"))
 	{
 	  ppd->custom_min[0] = cparam->minimum.custom_points;
 	  ppd->custom_max[0] = cparam->maximum.custom_points;
 	}
-	else if (!strcmp(name, "Height"))
+	else if (!_cups_strcasecmp(name, "Height"))
 	{
 	  ppd->custom_min[1] = cparam->minimum.custom_points;
 	  ppd->custom_max[1] = cparam->maximum.custom_points;
