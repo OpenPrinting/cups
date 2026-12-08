@@ -1081,10 +1081,11 @@ httpSeparateURI(
     uri += 2;
 
    /*
-    * Grab the username, if any...
-    */
+    * Grab the username, if any...  The authority component ends at the
+    * first "/", "?", or "#" (RFC 3986 section 3.2), so only an "@" that
+    * comes before those characters separates the userinfo from the host.
 
-    if ((sep = strpbrk(uri, "@/")) != NULL && *sep == '@')
+    if ((sep = strpbrk(uri, "@/?#")) != NULL && *sep == '@')
     {
      /*
       * Get a username:password combo...
