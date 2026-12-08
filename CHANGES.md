@@ -2,7 +2,7 @@ CHANGES - OpenPrinting CUPS
 ===========================
 
 
-v2.4.21 - YYYY-MM-DD
+v2.4.21 - 2026-12-08
 --------------------
 
 - SECURITY-5.5: The scheduler could hang saving authentication information

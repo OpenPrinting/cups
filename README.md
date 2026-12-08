@@ -1,4 +1,4 @@
-OpenPrinting CUPS v2.4.20
+OpenPrinting CUPS v2.4.21
 =========================
 
 ![Version](https://img.shields.io/github/v/release/openprinting/cups?include_prereleases)
