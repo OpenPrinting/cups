@@ -10924,7 +10924,7 @@ set_job_attrs(cupsd_client_t  *con,	/* I - Client connection */
       * Change the job priority...
       */
 
-      if (attr->value_tag != IPP_TAG_INTEGER)
+      if (attr->value_tag != IPP_TAG_INTEGER || (attr->values[0].integer < 1 && attr->values[0].integer > 100))
       {
 	send_ipp_status(con, IPP_REQUEST_VALUE, _("Bad job-priority value."));
 

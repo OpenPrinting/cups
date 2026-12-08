@@ -35,6 +35,8 @@ v2.4.21 - YYYY-MM-DD
   (GHSA-xffw-v7h2-9vcf)
 - SECURITY-3.3: The scheduler did not protect against extra group separators in
   job creation requests (GHSA-xvwj-4wgx-qjpc)
+- SECURITY-3.3: The scheduler did not protect job-priority from invalid values
+  (GHSA-572w-qjg6-xvmj)
 - SECURITY-2.5: Local authentication tokens could be disclosed and used in a
   replay attack (GHSA-8q78-mrwh-rm85)
 - SECURITY-2.3: `cupsGetDests` did not validate printer/server responses
