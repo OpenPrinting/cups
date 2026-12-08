@@ -142,7 +142,7 @@ StartPage(
   * Send a reset sequence.
   */
 
-  if (ppd && ppd->nickname && strstr(ppd->nickname, "OKIDATA") != NULL)
+  if (ppd && ppd->manufacturer && !_cups_strncasecmp(ppd->manufacturer, "Oki", 3))
     printf("\033{A");	/* Set EPSON emulation mode */
 
   printf("\033@");
