@@ -1060,22 +1060,21 @@ _ppdOpen(
 	goto error;
       }
 
-      if (!strcmp(coption->keyword, "PageSize") &&
-          (((!strcmp(name, "Width") || !strcmp(name, "Height") || !strcmp(name, "WidthOffset") || !strcmp(name, "HeightOffset")) && cparam->type != PPD_CUSTOM_POINTS) ||
-           (!strcmp(name, "Orientation") && cparam->type != PPD_CUSTOM_INT) ||
-           (strcmp(name, "Width") && strcmp(name, "Height") && strcmp(name, "WidthOffset") && strcmp(name, "HeightOffset") && strcmp(name, "Orientation"))))
-      {
-        pg->ppd_status = PPD_BAD_CUSTOM_PARAM;
-
-	goto error;
-      }
-
      /*
       * Now special-case for CustomPageSize...
       */
 
       if (!strcmp(coption->keyword, "PageSize"))
       {
+        if (((!strcmp(name, "Width") || !strcmp(name, "Height") || !strcmp(name, "WidthOffset") || !strcmp(name, "HeightOffset")) && cparam->type != PPD_CUSTOM_POINTS) ||
+           (!strcmp(name, "Orientation") && cparam->type != PPD_CUSTOM_INT) ||
+           (strcmp(name, "Width") && strcmp(name, "Height") && strcmp(name, "WidthOffset") && strcmp(name, "HeightOffset") && strcmp(name, "Orientation")))
+	{
+	  pg->ppd_status = PPD_BAD_CUSTOM_PARAM;
+
+	  goto error;
+	}
+
 	if (!strcmp(name, "Width"))
 	{
 	  ppd->custom_min[0] = cparam->minimum.custom_points;
