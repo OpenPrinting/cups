@@ -58,6 +58,8 @@ v2.4.21 - YYYY-MM-DD
 - Updated the documentation for `cupsRasterRead/WritePixels` to be explicit that
   only a single line of raster pixels can be read/written at a time
   (Issue #1838)
+- Updated `ppdOpen` to prevent non-standard CustomPageSize parameters
+  (Issue #1849)
 - Updated `ippValidateAttribute` to allow mixed case for naturalLanguage values
   (Issue #1853)
 - Updated the HTTP parser to strip trailing whitespace in header values, reject
