@@ -344,12 +344,21 @@ EndPage(
   if (DotBytes && header)
   {
    /*
-    * Flush remaining graphics as needed...
+    * Flush remaining graphics as needed, padding a partial band with blank
+    * lines so it gets copied into the line buffers...
     */
+
+    if (DotBit < 128)
+    {
+      memset(Planes[0], 0, header->cupsBytesPerLine);
+
+      while (DotBit < 128)
+        OutputLine(header);
+    }
 
     if (!Shingling)
     {
-      if (DotBit < 128 || EvenOffset)
+      if (EvenOffset)
         OutputRows(header, 0);
     }
     else if (OddOffset > EvenOffset)
