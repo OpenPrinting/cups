@@ -1759,6 +1759,55 @@ test_file(const char *color)		// I - Media color or `NULL` for default
     testEndMessage(true, "%d", ivalue);
   }
 
+  testBegin("ippFileGetAttribute(\"if-defined-added\")");
+  if ((attr = ippFileGetAttribute(file, "if-defined-added", IPP_TAG_INTEGER)) == NULL)
+  {
+    testEndMessage(false, "missing");
+    status = 1;
+  }
+  else if ((ivalue = ippGetInteger(attr, 0)) != 21000)
+  {
+    testEndMessage(false, "Got %d, expected 21000", ivalue);
+    status = 1;
+  }
+  else
+  {
+    testEndMessage(true, "%d", ivalue);
+  }
+
+  testBegin("ippFileGetAttribute(\"if-not-defined-added\")");
+  if ((attr = ippFileGetAttribute(file, "if-not-defined-added", IPP_TAG_KEYWORD)) == NULL)
+  {
+    testEndMessage(false, "missing");
+    status = 1;
+  }
+  else
+  {
+    testEndMessage(true, "'%s'", ippGetString(attr, 0, NULL));
+  }
+
+  testBegin("ippFileGetAttribute(\"if-defined-skipped\")");
+  if ((attr = ippFileGetAttribute(file, "if-defined-skipped", IPP_TAG_ZERO)) != NULL)
+  {
+    testEndMessage(false, "unexpectedly present");
+    status = 1;
+  }
+  else
+  {
+    testEnd(true);
+  }
+
+  testBegin("ippFileGetAttribute(\"if-not-defined-skipped\")");
+  if ((attr = ippFileGetAttribute(file, "if-not-defined-skipped", IPP_TAG_ZERO)) != NULL)
+  {
+    testEndMessage(false, "unexpectedly present");
+    status = 1;
+  }
+  else
+  {
+    testEnd(true);
+  }
+
   testBegin("ippFileGetAttributes()");
   if (ippFileGetAttributes(file) == attrs)
   {

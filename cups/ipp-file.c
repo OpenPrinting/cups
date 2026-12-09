@@ -596,6 +596,10 @@ ippFileRead(ipp_file_t      *file,	// I - IPP data file
 	break;
       }
 
+      // Make sure we have an IPP message for ignored attributes...
+      if (!ignored)
+        ignored = ippNew();
+
       if (file->attr_cb && !(*file->attr_cb)(file, file->cb_data, name))
       {
         // Ignore this attribute...
