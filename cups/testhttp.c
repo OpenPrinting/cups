@@ -506,6 +506,17 @@ main(int  argc,				// I - Number of command-line arguments
     else
       testEndMessage(true, "%s", buffer);
 
+    // httpConnectURI
+    testBegin("httpConnectURI(\"ipp://127.0.0.1:631/ipp/print\", require_ca=true)");
+    if ((http = httpConnectURI("ipp://127.0.0.1:631/ipp/print", hostname, sizeof(hostname), &port, resource, sizeof(resource), /*blocking*/true, /*msec*/0, /*cancel*/NULL, /*require_ca*/true)) != NULL)
+    {
+      testEndMessage(false, "got connection without encryption");
+      httpClose(http);
+      failures ++;
+    }
+    else
+      testEnd(true);
+
     return (failures);
   }
   else if (!strcmp(argv[1], "--help"))
