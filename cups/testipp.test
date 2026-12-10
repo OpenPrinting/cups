@@ -28,4 +28,10 @@ ATTR collection media-col {
 ATTR boolean agreement true
 ATTR boolean disagreement false
 
+# ATTR-IF-DEFINED + ATTR-IF-NOT-DEFINED
+ATTR-IF-DEFINED no-such-variable keyword if-defined-skipped none
+ATTR-IF-DEFINED width integer if-defined-added $width
+ATTR-IF-NOT-DEFINED width keyword if-not-defined-skipped none
+ATTR-IF-NOT-DEFINED no-such-variable keyword if-not-defined-added none
+
 TEST
