@@ -11,6 +11,9 @@ on:
       - 2.4.x
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-linux:
 
