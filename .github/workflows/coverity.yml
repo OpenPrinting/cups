@@ -2,6 +2,9 @@ name: Coverity Scan
 
 on: workflow_dispatch
 
+permissions:
+  contents: read
+
 jobs:
   coverity-scan:
     runs-on: ubuntu-latest
