@@ -1088,6 +1088,8 @@ httpGetLength2(http_t *http)		/* I - HTTP connection */
 
     char *end;				/* Pointer to end of value */
 
+    errno = 0;
+
     if ((remaining = strtoll(http->fields[HTTP_FIELD_CONTENT_LENGTH], &end, 10)) < 0 || (remaining == 0 && errno == ERANGE) || *end)
     {
       DEBUG_printf(("4httpGetLength: Bad Content-Length '%s'.", http->fields[HTTP_FIELD_CONTENT_LENGTH]));
