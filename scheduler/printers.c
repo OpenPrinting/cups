@@ -2161,6 +2161,13 @@ cupsdSetPrinterAttr(
 
       attr->values[i].string.text = _cupsStrAlloc(start);
     }
+
+    if (value_tag == IPP_TAG_KEYWORD && !ippValidateAttribute(attr))
+    {
+      cupsdLogPrinter(p, CUPSD_LOG_ERROR, "Ignoring %s", cupsGetErrorString());
+      ippDeleteAttribute(p->attrs, attr);
+      attr = NULL;
+    }
   }
 
   free(temp);
