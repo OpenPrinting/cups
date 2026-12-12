@@ -1809,7 +1809,7 @@ make_ec_key(cups_json_t *jwk,		// I - JSON web key
 {
   EC_KEY	*ec = NULL;		// EC object
   EC_GROUP	*group;			// Group parameters
-  EC_POINT	*point;			// Public key point
+  EC_POINT	*point = NULL;		// Public key point
   const char	*crv;			// EC curve ("P-256", "P-384", or "P-521")
   BIGNUM	*x,			// X coordinate
 		*y,			// Y coordinate
@@ -1857,12 +1857,11 @@ make_ec_key(cups_json_t *jwk,		// I - JSON web key
 
   ec_done:
 
-  if (!ec)
-  {
-    BN_free(x);
-    BN_free(y);
-    BN_free(d);
-  }
+  // The EC_KEY has its own copies of the key values, so free ours...
+  EC_POINT_free(point);
+  BN_free(x);
+  BN_free(y);
+  BN_clear_free(d);
 
   return (ec);
 }

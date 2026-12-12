@@ -29,6 +29,7 @@ static int		http_bio_puts(BIO *h, const char *str);
 static int		http_bio_read(BIO *h, char *buf, int size);
 static int		http_bio_write(BIO *h, const char *buf, int num);
 
+static bool		openssl_add_cert_ext(X509 *cert, X509_EXTENSION *ext);
 static bool		openssl_add_ext(STACK_OF(X509_EXTENSION) *exts, int nid, const char *value);
 static X509_NAME	*openssl_create_name(const char *organization, const char *org_unit, const char *locality, const char *state_province, const char *country, const char *common_name, const char *email);
 static EVP_PKEY		*openssl_create_key(cups_credtype_t type);
@@ -353,12 +354,19 @@ cupsCreateCredentials(
 
   while ((ext = sk_X509_EXTENSION_pop(exts)) != NULL)
   {
-    if (!X509_add_ext(cert, ext, -1))
+    // X509_add_ext() adds a copy of the extension...
+    int added = X509_add_ext(cert, ext, -1);
+
+    X509_EXTENSION_free(ext);
+
+    if (!added)
     {
       sk_X509_EXTENSION_pop_free(exts, X509_EXTENSION_free);
       goto done;
     }
   }
+
+  sk_X509_EXTENSION_free(exts);
 
   X509_set_version(cert, 2); // v3
 
@@ -1097,6 +1105,7 @@ cupsSignCredentialsRequest(
 		num_exts;		// Number of extensions
   STACK_OF(X509_EXTENSION) *exts = NULL;// Extensions
   X509_EXTENSION *ext;			// Current extension
+  unsigned char	*data = NULL;		// Extension data bytes
   cups_credpurpose_t purpose;		// Current purpose
   cups_credusage_t usage;		// Current usage
   bool		saw_usage = false,	// Saw NID_key_usage?
@@ -1133,7 +1142,7 @@ cupsSignCredentialsRequest(
     return (false);
   }
 
-  if (X509_REQ_verify(crq, X509_REQ_get_pubkey(crq)) <= 0)
+  if (X509_REQ_verify(crq, X509_REQ_get0_pubkey(crq)) <= 0)
   {
     _cupsSetError(IPP_STATUS_ERROR_INTERNAL, _("Unable to verify X.509 certificate request."), 1);
     goto done;
@@ -1184,7 +1193,7 @@ cupsSignCredentialsRequest(
   X509_set_serialNumber(cert, serial);
   ASN1_INTEGER_free(serial);
 
-  X509_set_pubkey(cert, X509_REQ_get_pubkey(crq));
+  X509_set_pubkey(cert, X509_REQ_get0_pubkey(crq));
 
   X509_set_subject_name(cert, X509_REQ_get_subject_name(crq));
   X509_set_version(cert, 2); // v3
@@ -1199,7 +1208,6 @@ cupsSignCredentialsRequest(
     bool		add_ext = false;	// Add this extension?
     ASN1_OBJECT		*obj;			// Extension object
     ASN1_OCTET_STRING	*extdata;		// Extension data string
-    unsigned char	*data = NULL;		// Extension data bytes
     int			datalen;		// Length of extension data
 
     ext     = sk_X509_EXTENSION_value(exts, i);
@@ -1357,6 +1365,7 @@ cupsSignCredentialsRequest(
     }
 
     OPENSSL_free(data);
+    data = NULL;
 
     // If we get this far, the object is OK and we can add it...
     if (add_ext && !X509_add_ext(cert, ext, -1))
@@ -1364,7 +1373,7 @@ cupsSignCredentialsRequest(
   }
 
   // Add basic constraints for an "edge" certificate...
-  if ((ext = X509V3_EXT_conf_nid(/*conf*/NULL, /*ctx*/NULL, NID_basic_constraints, "critical,CA:FALSE,pathlen:0")) == NULL || !X509_add_ext(cert, ext, -1))
+  if (!openssl_add_cert_ext(cert, X509V3_EXT_conf_nid(/*conf*/NULL, /*ctx*/NULL, NID_basic_constraints, "critical,CA:FALSE,pathlen:0")))
   {
     _cupsSetError(IPP_STATUS_ERROR_INTERNAL, _("Unable to add extension to X.509 certificate."), 1);
     goto done;
@@ -1373,7 +1382,7 @@ cupsSignCredentialsRequest(
   // Add key usage extensions as needed...
   if (!saw_usage)
   {
-    if ((ext = X509V3_EXT_conf_nid(/*conf*/NULL, /*ctx*/NULL, NID_key_usage, "critical,digitalSignature,keyEncipherment")) == NULL || !X509_add_ext(cert, ext, -1))
+    if (!openssl_add_cert_ext(cert, X509V3_EXT_conf_nid(/*conf*/NULL, /*ctx*/NULL, NID_key_usage, "critical,digitalSignature,keyEncipherment")))
     {
       _cupsSetError(IPP_STATUS_ERROR_INTERNAL, _("Unable to add extension to X.509 certificate."), 1);
       goto done;
@@ -1382,7 +1391,7 @@ cupsSignCredentialsRequest(
 
   if (!saw_ext_usage)
   {
-    if ((ext = X509V3_EXT_conf_nid(/*conf*/NULL, /*ctx*/NULL, NID_ext_key_usage, tls_usage_strings[0])) == NULL || !X509_add_ext(cert, ext, -1))
+    if (!openssl_add_cert_ext(cert, X509V3_EXT_conf_nid(/*conf*/NULL, /*ctx*/NULL, NID_ext_key_usage, tls_usage_strings[0])))
     {
       _cupsSetError(IPP_STATUS_ERROR_INTERNAL, _("Unable to add extension to X.509 certificate."), 1);
       goto done;
@@ -1391,7 +1400,7 @@ cupsSignCredentialsRequest(
 
   if (!saw_san)
   {
-    if ((ext = openssl_create_san(common_name, /*num_alt_names*/0, /*alt_names*/NULL)) == NULL || !X509_add_ext(cert, ext, -1))
+    if (!openssl_add_cert_ext(cert, openssl_create_san(common_name, /*num_alt_names*/0, /*alt_names*/NULL)))
     {
       _cupsSetError(IPP_STATUS_ERROR_INTERNAL, _("Unable to add extension to X.509 certificate."), 1);
       goto done;
@@ -1457,6 +1466,8 @@ cupsSignCredentialsRequest(
 
   // Cleanup...
   done:
+
+  OPENSSL_free(data);
 
   if (exts)
     sk_X509_EXTENSION_pop_free(exts, X509_EXTENSION_free);
@@ -2280,6 +2291,27 @@ http_bio_write(BIO        *h,		// I - BIO data
 
   DEBUG_printf("9http_bio_write: Returning %d.", bytes);
   return (bytes);
+}
+
+
+//
+// 'openssl_add_cert_ext()' - Add an extension to a certificate and free it.
+//
+
+static bool				// O - `true` on success, `false` on error
+openssl_add_cert_ext(
+    X509           *cert,		// I - Certificate
+    X509_EXTENSION *ext)		// I - Extension or `NULL`
+{
+  bool	ret;				// Return value
+
+
+  // X509_add_ext() adds a copy of the extension, so free ours...
+  ret = ext && X509_add_ext(cert, ext, -1);
+
+  X509_EXTENSION_free(ext);
+
+  return (ret);
 }
 
 
