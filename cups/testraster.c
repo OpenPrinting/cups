@@ -144,7 +144,8 @@ do_multiline_tests(cups_mode_t mode)	// I - Write mode
 					// Raster data for a whole page
 			buffer[MULTI_LINES * MULTI_BPL];
 					// Read buffer
-  int			errors = 0;	// Number of errors
+  int			errors = 0,	// Number of errors
+			write_errors;	// Number of write errors
   static const char * const modes[] =	// Open modes
   {
     "CUPS_RASTER_READ",
@@ -236,10 +237,36 @@ do_multiline_tests(cups_mode_t mode)	// I - Write mode
   cupsRasterClose(r);
   fclose(fp);
 
-  if (errors)
-    return (errors);
+  if ((write_errors = errors) != 0)
+  {
+    // Rewrite both pages one line at a time, so that the read tests still
+    // run when only writing is broken...
+    errors = 0;
 
-  testEnd(true);
+    if ((fp = fopen("test.raster", "wb")) == NULL)
+      return (write_errors);
+
+    if ((r = cupsRasterOpen(fileno(fp), mode)) == NULL)
+    {
+      fclose(fp);
+      return (write_errors);
+    }
+
+    for (page = 0; page < 2; page ++)
+    {
+      cupsRasterWriteHeader2(r, &header);
+
+      for (y = 0; y < MULTI_LINES; y ++)
+        cupsRasterWritePixels(r, data + y * MULTI_BPL, MULTI_BPL);
+    }
+
+    cupsRasterClose(r);
+    fclose(fp);
+  }
+  else
+  {
+    testEnd(true);
+  }
 
   // Read both pages back 4 lines at a time, with a request for 4 lines when
   // only 2 are left on each page...
@@ -311,7 +338,7 @@ do_multiline_tests(cups_mode_t mode)	// I - Write mode
   if (!errors)
     testEnd(true);
 
-  return (errors);
+  return (write_errors + errors);
 }
 
 
