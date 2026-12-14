@@ -5579,8 +5579,7 @@ process_http(ippeve_client_t *client)	// I - Client connection
 			*ptr;		// Pointer into value
   int			port;		// Port number
   size_t		hostlen;	// Length of hostname
-  bool			host_is_ip = false;
-					// Does the Host: header contain an IP address?
+  bool			host_is_ip;	// Does the Host: header contain an IP address?
 
 
   // Clear state variables...
@@ -5675,35 +5674,7 @@ process_http(ippeve_client_t *client)	// I - Client connection
     return (0);
   }
 
-  if (client->host_field[0] == '[' && client->host_field[hostlen - 1] == ']')
-  {
-    // IPv6 numeric address...
-    host_is_ip = true;
-  }
-  else if (_cups_isdigit(client->host_field[0]))
-  {
-    // Possible IPv4 numeric address...
-    long	number;			// Current number
-    char	*nptr;			// Pointer into field
-
-    if ((number = strtol(client->host_field, &nptr, 10)) >= 0 && number <= 255 && nptr && *nptr == '.')
-    {
-      // NNN.
-      if ((number = strtol(nptr + 1, &nptr, 10)) >= 0 && number <= 255 && nptr && *nptr == '.')
-      {
-	// NNN.NNN.
-	if ((number = strtol(nptr + 1, &nptr, 10)) >= 0 && number <= 255 && nptr && *nptr == '.')
-	{
-	  // NNN.NNN.NNN.
-	  if ((number = strtol(nptr + 1, &nptr, 10)) >= 0 && number <= 255 && nptr && !*nptr)
-	  {
-	    // NNN.NNN.NNN.NNN
-	    host_is_ip = true;
-	  }
-	}
-      }
-    }
-  }
+  host_is_ip = _httpIsNumericHost(client->host_field);
 
   if (hostlen > 6 && !_cups_strcasecmp(client->host_field + hostlen - 6, ".local"))
     ptr = client->host_field + hostlen - 6;
