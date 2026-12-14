@@ -71,6 +71,7 @@ _httpDecodeURI
 _httpDisconnect
 _httpEncodeURI
 _httpFreeCredentials
+_httpIsNumericHost
 _httpSetDigestAuthString
 _httpStatusString
 _httpTLSInitialize

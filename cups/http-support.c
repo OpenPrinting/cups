@@ -862,6 +862,60 @@ httpSeparate2(const char *uri,		// I - Universal Resource Identifier
 
 
 //
+// '_httpIsNumericHost()' - Check whether a hostname is a numeric IP address.
+//
+// IPv6 addresses may have brackets; IPv4 addresses must have the form N.N.N.N
+// with N from 0 to 255 (other all-numeric names are valid DNS names).
+//
+
+bool					// O - `true` if numeric, `false` otherwise
+_httpIsNumericHost(const char *host)	// I - Hostname
+{
+  int		i,			// Looping var
+		digits;			// Number of digits in component
+  unsigned	value;			// Value of component
+  size_t	len;			// Length of address
+
+
+  if (*host == '[' || strchr(host, ':'))
+  {
+    // IPv6 address, with or without brackets, optionally with a zone ID
+    if (*host == '[')
+    {
+      host ++;
+      if ((len = strlen(host)) == 0 || host[len - 1] != ']')
+        return (false);
+      len --;
+    }
+    else
+    {
+      len = strlen(host);
+    }
+
+    if ((i = (int)strspn(host, "0123456789ABCDEFabcdef:.")) == 0 || !memchr(host, ':', (size_t)i))
+      return (false);
+
+    return ((size_t)i == len || (host[i] == '%' && ((size_t)i + 1) < len));
+  }
+
+  // IPv4 address: N.N.N.N
+  for (i = 0; i < 4; i ++)
+  {
+    for (digits = 0, value = 0; _cups_isdigit(*host) && digits < 4; digits ++, host ++)
+      value = value * 10 + (unsigned)(*host - '0');
+
+    if (digits == 0 || digits > 3 || value > 255)
+      return (false);
+
+    if (i < 3 && *host++ != '.')
+      return (false);
+  }
+
+  return (*host == '\0');
+}
+
+
+//
 // 'httpSeparateURI()' - Separate a Universal Resource Identifier into its
 //                       components.
 //

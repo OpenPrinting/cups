@@ -1720,7 +1720,11 @@ _httpTLSStart(http_t *http)		// I - Connection to server
 	*hostptr = '\0';
     }
 
-    status = gnutls_server_name_set(http->tls, GNUTLS_NAME_DNS, hostname, strlen(hostname));
+    if (_httpIsNumericHost(hostname))
+      status = 0;			// Don't send numeric addresses (RFC 6066)
+    else
+      status = gnutls_server_name_set(http->tls, GNUTLS_NAME_DNS, hostname, strlen(hostname));
+
     if (!status && (credentials = _httpUseCredentials(cg->credentials)) == NULL)
     {
       if ((credentials = _httpCreateCredentials(NULL, NULL)) == NULL)
