@@ -260,10 +260,11 @@ cupsdCheckPermissions(
   {
 #  ifdef O_PATH
    /*
-    * Try opening the path itself...
+    * Open the path itself.  With O_PATH, O_NOFOLLOW opens a symlink instead of
+    * failing, so the S_ISLNK check below can skip it (STR #2937)...
     */
 
-    fd = open(filename, O_PATH);
+    fd = open(filename, O_NOFOLLOW | O_PATH);
 #  endif /* O_PATH */
   }
 #endif /* O_SYMLINK */
