@@ -18,10 +18,19 @@
 
 
 /*
+ * Constants...
+ */
+
+#define MULTI_BPL	256		/* Bytes per line for multi-line tests */
+#define MULTI_LINES	10		/* Lines per page for multi-line tests */
+
+
+/*
  * Local functions...
  */
 
 static int	do_ras_file(const char *filename);
+static int	do_multiline_tests(cups_mode_t mode);
 static int	do_raster_tests(cups_mode_t mode);
 static void	print_changes(cups_page_header2_t *header, cups_page_header2_t *expected);
 
@@ -43,6 +52,10 @@ main(int  argc,				/* I - Number of command-line args */
     errors += do_raster_tests(CUPS_RASTER_WRITE_COMPRESSED);
     errors += do_raster_tests(CUPS_RASTER_WRITE_PWG);
     errors += do_raster_tests(CUPS_RASTER_WRITE_APPLE);
+    errors += do_multiline_tests(CUPS_RASTER_WRITE);
+    errors += do_multiline_tests(CUPS_RASTER_WRITE_COMPRESSED);
+    errors += do_multiline_tests(CUPS_RASTER_WRITE_PWG);
+    errors += do_multiline_tests(CUPS_RASTER_WRITE_APPLE);
   }
   else
   {
@@ -114,6 +127,204 @@ do_ras_file(const char *filename)	/* I - Filename */
 
   cupsRasterClose(ras);
   close(fd);
+
+  return (errors);
+}
+
+
+/*
+ * 'do_multiline_tests()' - Test reading and writing several lines at a time.
+ */
+
+static int				/* O - Number of errors */
+do_multiline_tests(cups_mode_t mode)	/* I - Write mode */
+{
+  unsigned		page, x, y,	/* Looping vars */
+			bytes;		/* Bytes read/written */
+  FILE			*fp;		/* Raster file */
+  cups_raster_t		*r;		/* Raster stream */
+  cups_page_header2_t	header;		/* Page header */
+  unsigned char		data[MULTI_LINES * MULTI_BPL],
+					/* Raster data for a whole page */
+			buffer[MULTI_LINES * MULTI_BPL];
+					/* Read buffer */
+  int			errors = 0;	/* Number of errors */
+  static const char * const modes[] =	/* Open modes */
+  {
+    "CUPS_RASTER_READ",
+    "CUPS_RASTER_WRITE",
+    "CUPS_RASTER_WRITE_COMPRESSED",
+    "CUPS_RASTER_WRITE_PWG",
+    "CUPS_RASTER_WRITE_APPLE"
+  };
+
+
+ /*
+  * Lines 0 to 3 are identical so that the compressed modes use repeat
+  * counts, the other lines differ...
+  */
+
+  for (y = 0; y < MULTI_LINES; y ++)
+    for (x = 0; x < MULTI_BPL; x ++)
+      data[y * MULTI_BPL + x] = (unsigned char)(y < 4 ? x : x * 3 + y * 17);
+
+  memset(&header, 0, sizeof(header));
+  header.cupsWidth        = MULTI_BPL;
+  header.cupsHeight       = MULTI_LINES;
+  header.cupsBytesPerLine = MULTI_BPL;
+  header.cupsBitsPerColor = 8;
+  header.cupsBitsPerPixel = 8;
+  header.cupsColorSpace   = CUPS_CSPACE_W;
+  header.cupsColorOrder   = CUPS_ORDER_CHUNKED;
+  header.cupsNumColors    = 1;
+  header.HWResolution[0]  = 64;
+  header.HWResolution[1]  = 64;
+  header.PageSize[0]      = 288;
+  header.PageSize[1]      = 288;
+  header.cupsPageSize[0]  = 288.0f;
+  header.cupsPageSize[1]  = 288.0f;
+
+  strlcpy(header.MediaType, "auto", sizeof(header.MediaType));
+
+ /*
+  * Write two pages: 3 lines per call with a request for 3 lines when only
+  * 1 is left on the first page, 2.5 lines per call (= 2 whole lines) on the
+  * second page...
+  */
+
+  printf("cupsRasterWritePixels(%s, multiple lines): ", modes[mode]);
+  fflush(stdout);
+
+  if ((fp = fopen("test.raster", "wb")) == NULL)
+  {
+    printf("FAIL (%s)\n", strerror(errno));
+    return (1);
+  }
+
+  if ((r = cupsRasterOpen(fileno(fp), mode)) == NULL)
+  {
+    printf("FAIL (%s)\n", cupsRasterErrorString());
+    fclose(fp);
+    return (1);
+  }
+
+  for (page = 0; page < 2 && !errors; page ++)
+  {
+    unsigned chunk = page ? 2 * MULTI_BPL + MULTI_BPL / 2 : 3 * MULTI_BPL;
+					/* Bytes per call */
+
+    if (!cupsRasterWriteHeader2(r, &header))
+    {
+      printf("FAIL (cupsRasterWriteHeader2 failed for page %u)\n", page + 1);
+      errors ++;
+      break;
+    }
+
+    if (cupsRasterWritePixels(r, data, MULTI_BPL - 1) != 0)
+    {
+      printf("FAIL (partial line accepted on page %u)\n", page + 1);
+      errors ++;
+      break;
+    }
+
+    for (y = 0; y < MULTI_LINES; y += bytes / MULTI_BPL)
+    {
+      unsigned expected = (MULTI_LINES - y) * MULTI_BPL;
+					/* Expected bytes written */
+
+      if (expected > chunk - chunk % MULTI_BPL)
+        expected = chunk - chunk % MULTI_BPL;
+
+      if ((bytes = cupsRasterWritePixels(r, data + y * MULTI_BPL, chunk)) != expected)
+      {
+        printf("FAIL (page %u, line %u: wrote %u bytes, expected %u)\n", page + 1, y, bytes, expected);
+        errors ++;
+        break;
+      }
+    }
+  }
+
+  cupsRasterClose(r);
+  fclose(fp);
+
+  if (errors)
+    return (errors);
+
+  puts("PASS");
+
+ /*
+  * Read both pages back 4 lines at a time, with a request for 4 lines when
+  * only 2 are left on each page...
+  */
+
+  printf("cupsRasterReadPixels(%s, multiple lines): ", modes[mode]);
+  fflush(stdout);
+
+  if ((fp = fopen("test.raster", "rb")) == NULL)
+  {
+    printf("FAIL (%s)\n", strerror(errno));
+    return (1);
+  }
+
+  if ((r = cupsRasterOpen(fileno(fp), CUPS_RASTER_READ)) == NULL)
+  {
+    printf("FAIL (%s)\n", cupsRasterErrorString());
+    fclose(fp);
+    return (1);
+  }
+
+  for (page = 0; page < 2 && !errors; page ++)
+  {
+    if (!cupsRasterReadHeader2(r, &header))
+    {
+      printf("FAIL (cupsRasterReadHeader2 failed for page %u)\n", page + 1);
+      errors ++;
+      break;
+    }
+
+    if (cupsRasterReadPixels(r, buffer, MULTI_BPL - 1) != 0)
+    {
+      printf("FAIL (partial line accepted on page %u)\n", page + 1);
+      errors ++;
+      break;
+    }
+
+    memset(buffer, 0xa5, sizeof(buffer));
+
+    for (y = 0; y < MULTI_LINES; y += bytes / MULTI_BPL)
+    {
+      unsigned expected = (MULTI_LINES - y) * MULTI_BPL;
+					/* Expected bytes read */
+
+      if (expected > 4 * MULTI_BPL)
+        expected = 4 * MULTI_BPL;
+
+      if ((bytes = cupsRasterReadPixels(r, buffer + y * MULTI_BPL, 4 * MULTI_BPL)) != expected)
+      {
+        printf("FAIL (page %u, line %u: read %u bytes, expected %u)\n", page + 1, y, bytes, expected);
+        errors ++;
+        break;
+      }
+    }
+
+    if (!errors && memcmp(buffer, data, sizeof(data)))
+    {
+      printf("FAIL (page %u: pixels do not match)\n", page + 1);
+      errors ++;
+    }
+
+    if (!errors && cupsRasterReadPixels(r, buffer, MULTI_BPL) != 0)
+    {
+      printf("FAIL (page %u: read past the end of the page)\n", page + 1);
+      errors ++;
+    }
+  }
+
+  cupsRasterClose(r);
+  fclose(fp);
+
+  if (!errors)
+    puts("PASS");
 
   return (errors);
 }
