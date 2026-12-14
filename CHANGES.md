@@ -6,6 +6,7 @@ v2.4.22 - YYYY-MM-DD
 
 - Fixed some EPSON dot matrix driver issues (Issue #1843, Issue #1844)
 - Fixed parsing of the userinfo section of URIs.
+- Fixed ippeveprinter binding on localhost (Issue #1864)
 
 
 v2.4.21 - 2026-12-08
