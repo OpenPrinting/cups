@@ -304,6 +304,7 @@ static void		signal_handler(int signum);
 static char		*time_string(time_t tv, char *buffer, size_t bufsize);
 static void		usage(int status) _CUPS_NORETURN;
 static bool		valid_doc_attributes(ippeve_client_t *client);
+static bool		valid_host(ippeve_client_t *client);
 static bool		valid_job_attributes(ippeve_client_t *client);
 
 
@@ -5574,12 +5575,9 @@ process_http(ippeve_client_t *client)	// I - Client connection
   ipp_state_t		ipp_state;	// State of IPP transfer
   char			scheme[32],	// Method/scheme
 			userpass[128],	// Username:password
-			hostname[HTTP_MAX_HOST],
+			hostname[HTTP_MAX_HOST];
 					// Hostname
-			*ptr;		// Pointer into value
   int			port;		// Port number
-  size_t		hostlen;	// Length of hostname
-  bool			host_is_ip;	// Does the Host: header contain an IP address?
 
 
   // Clear state variables...
@@ -5654,36 +5652,7 @@ process_http(ippeve_client_t *client)	// I - Client connection
     return (0);
   }
 
-  cupsCopyString(client->host_field, httpGetField(client->http, HTTP_FIELD_HOST), sizeof(client->host_field));
-  if ((ptr = strrchr(client->host_field, ':')) != NULL && !strchr(ptr, ']'))
-  {
-    // Grab port number from Host: header...
-    *ptr++ = '\0';
-    client->host_port = atoi(ptr);
-  }
-  else
-  {
-    // Use the default port number...
-    client->host_port = client->printer->port;
-  }
-
-  if ((hostlen = strlen(client->host_field)) == 0)
-  {
-    fprintf(stderr, "%s Bad Host: header '%s'.\n", client->hostname, client->host_field);
-    respond_http(client, HTTP_STATUS_BAD_REQUEST, NULL, NULL, 0);
-    return (0);
-  }
-
-  host_is_ip = _httpIsNumericHost(client->host_field);
-
-  if (hostlen > 6 && !_cups_strcasecmp(client->host_field + hostlen - 6, ".local"))
-    ptr = client->host_field + hostlen - 6;
-  else if (hostlen > 7 && !_cups_strcasecmp(client->host_field + hostlen - 7, ".local."))
-    ptr = client->host_field + hostlen - 7;
-  else
-    ptr = strrchr(client->host_field, '.');
-
-  if ((httpAddrIsLocalhost(httpGetAddress(client->http)) && _cups_strcasecmp(client->host_field, "localhost") && _cups_strcasecmp(client->host_field, "localhost.") && strcmp(client->host_field, "127.0.0.1") && strcmp(client->host_field, "[::1]")) || (!httpAddrIsLocalhost(httpGetAddress(client->http)) && !host_is_ip && _cups_strcasecmp(client->host_field, client->printer->hostname) && (!ptr || (_cups_strcasecmp(ptr, ".local") && _cups_strcasecmp(ptr, ".local.")))))
+  if (!valid_host(client))
   {
     fprintf(stderr, "%s Bad Host: header '%s'.\n", client->hostname, client->host_field);
     respond_http(client, HTTP_STATUS_BAD_REQUEST, NULL, NULL, 0);
@@ -7916,6 +7885,45 @@ valid_doc_attributes(
     ippAddString(client->request, IPP_TAG_JOB, IPP_TAG_NAME, "document-name-supplied", NULL, ippGetString(attr, 0, NULL));
 
   return (valid);
+}
+
+
+//
+// 'valid_host()' - Validate the Host: header field.
+//
+
+static bool				// O - `true` if valid, `false` otherwise
+valid_host(ippeve_client_t *client)	// I - Client
+{
+  char		*ptr;			// Pointer into Host: value
+  size_t	hostlen;		// Length of hostname
+
+
+  cupsCopyString(client->host_field, httpGetField(client->http, HTTP_FIELD_HOST), sizeof(client->host_field));
+  if ((ptr = strrchr(client->host_field, ':')) != NULL && !strchr(ptr, ']'))
+  {
+    // Grab port number from Host: header...
+    *ptr++ = '\0';
+    client->host_port = atoi(ptr);
+  }
+  else
+  {
+    // Use the default port number...
+    client->host_port = client->printer->port;
+  }
+
+  if ((hostlen = strlen(client->host_field)) == 0)
+    return (false);
+
+  // Only allow "localhost" or the loopback address from a loopback client...
+  if (httpAddrIsLocalhost(httpGetAddress(client->http)))
+    return (!_cups_strcasecmp(client->host_field, "localhost") || !_cups_strcasecmp(client->host_field, "localhost.") || !strcmp(client->host_field, "127.0.0.1") || !strcmp(client->host_field, "[::1]"));
+
+  // Otherwise allow a numeric address, the printer hostname, or a .local name...
+  if (_httpIsNumericHost(client->host_field) || !_cups_strcasecmp(client->host_field, client->printer->hostname))
+    return (true);
+
+  return ((hostlen > 6 && !_cups_strcasecmp(client->host_field + hostlen - 6, ".local")) || (hostlen > 7 && !_cups_strcasecmp(client->host_field + hostlen - 7, ".local.")));
 }
 
 
