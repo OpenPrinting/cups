@@ -908,8 +908,9 @@ cupsGetCredentialsTrust(
     gnutls_load_crl();
   }
 
-  // Look this common name up in the default keychains...
-  if (num_certs == 1 && (tcreds = cupsCopyCredentials(path, common_name)) != NULL)
+  // Look this common name up in the default keychains, but not when a CA-signed
+  // certificate is required since trust on first use is disabled then...
+  if (num_certs == 1 && !require_ca && (tcreds = cupsCopyCredentials(path, common_name)) != NULL)
   {
     char	credentials_str[1024],	// String for incoming credentials
 		tcreds_str[1024];	// String for saved credentials

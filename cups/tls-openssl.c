@@ -854,8 +854,9 @@ cupsGetCredentialsTrust(
   if (!cg->client_conf_loaded)
     _cupsSetDefaults();
 
-  // Look this common name up in the default keychains...
-  if (sk_X509_num(certs) == 0 && (tcreds = cupsCopyCredentials(path, common_name)) != NULL)
+  // Look this common name up in the default keychains, but not when a CA-signed
+  // certificate is required since trust on first use is disabled then...
+  if (sk_X509_num(certs) == 0 && !require_ca && (tcreds = cupsCopyCredentials(path, common_name)) != NULL)
   {
     char	credentials_str[1024],	// String for incoming credentials
 		tcreds_str[1024];	// String for saved credentials

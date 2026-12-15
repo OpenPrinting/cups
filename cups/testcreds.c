@@ -588,6 +588,24 @@ do_unit_tests(void)
       free(data);
     }
 
+    testBegin("cupsGetCredentialsTrust(selfsigned, require_ca, %s)", types[type]);
+    if ((data = cupsCopyCredentials(TEST_CERT_PATH, "selfsigned")) != NULL)
+    {
+      // The stored self-signed certificate matches itself but is not CA-signed,
+      // so it must not be trusted when a CA-signed certificate is required...
+      trust = cupsGetCredentialsTrust(TEST_CERT_PATH, "selfsigned", data, /*require_ca*/true);
+      free(data);
+
+      if (trust != HTTP_TRUST_OK)
+	testEnd(true);
+      else
+	testEndMessage(false, "Expected a failure");
+    }
+    else
+    {
+      testEndMessage(false, "%s", cupsGetErrorString());
+    }
+
     testBegin("cupsCreateCredentialsRequest(altprinter w/alt names, %s)", types[type]);
     if (cupsCreateCredentialsRequest(TEST_CERT_PATH, CUPS_CREDPURPOSE_SERVER_AUTH, type, CUPS_CREDUSAGE_DEFAULT_TLS, "Organization", "Unit", "Locality", "Ontario", "CA", "altprinter", "admin@example.com", sizeof(alt_names) / sizeof(alt_names[0]), alt_names))
     {
