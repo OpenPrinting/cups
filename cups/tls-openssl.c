@@ -2575,20 +2575,34 @@ openssl_validate_name(
     const char *common_name)		// I - Common name
 {
   bool		result = false;		// Return value
-  char		subjectName[256];	// Common name from certificate
+  int		cnindex;		// Index of commonName value
+  X509_NAME	*subject;		// Subject name
+  size_t	common_len = strlen(common_name);
+					// Length of common name
   STACK_OF(GENERAL_NAME) *names = NULL;
 					// subjectAltName values
 
 
-  if (X509_NAME_get_text_by_NID(X509_get_subject_name(cert), NID_commonName, subjectName, sizeof(subjectName)) < 0)
-    cupsCopyString(subjectName, "unknown", sizeof(subjectName));
+  // Match the commonName value, if any.  The ASN.1 data is not necessarily
+  // nul-terminated, so compare only the encoded length and never read past it -
+  // a commonName with an embedded nul byte would otherwise match the shorter
+  // name in front of it...
+  subject = X509_get_subject_name(cert);
 
-  DEBUG_printf("1openssl_validate_name: subjectName=\"%s\"", subjectName);
-
-  if (!_cups_strcasecmp(common_name, subjectName))
+  if ((cnindex = X509_NAME_get_index_by_NID(subject, NID_commonName, -1)) >= 0)
   {
-    DEBUG_puts("1openssl_validate_name: Match.");
-    return (true);
+    const ASN1_STRING *cn = X509_NAME_ENTRY_get_data(X509_NAME_get_entry(subject, cnindex));
+					// commonName value
+    size_t	cnlen = (size_t)ASN1_STRING_length(cn);
+					// Length of commonName value
+
+    DEBUG_printf("1openssl_validate_name: subjectName=\"%.*s\"", (int)cnlen, (const char *)ASN1_STRING_get0_data(cn));
+
+    if (cnlen == common_len && !_cups_strncasecmp((const char *)ASN1_STRING_get0_data(cn), common_name, cnlen))
+    {
+      DEBUG_puts("1openssl_validate_name: Match.");
+      return (true);
+    }
   }
 
   if ((names = X509_get_ext_d2i(cert, NID_subject_alt_name, /*crit*/NULL, /*idx*/NULL)) != NULL)

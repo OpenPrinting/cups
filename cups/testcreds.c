@@ -470,6 +470,30 @@ do_unit_tests(void)
     "By8yPT7HAgHR3ggMU0jV2gIhAL3cXQpbrLSvfCdINjdB8qt+yAnMf0zphPbYeOpV\n"
     "owyE\n"
     "-----END CERTIFICATE REQUEST-----\n";
+  static const char * const nulcn_cert =
+					// Certificate for
+					// CN=printer.example.com<nul>.attacker.example
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIBTjCB9aADAgECAgEBMAoGCCqGSM49BAMCMDAxLjAsBgNVBAMMJXByaW50ZXIu\n"
+    "ZXhhbXBsZS5jb20ALmF0dGFja2VyLmV4YW1wbGUwIBcNMjYxMjEzMTMzNzQ3WhgP\n"
+    "MjEyNjExMjAxMzM3NDdaMDAxLjAsBgNVBAMMJXByaW50ZXIuZXhhbXBsZS5jb20A\n"
+    "LmF0dGFja2VyLmV4YW1wbGUwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASG+3ZW\n"
+    "GC4FtcXxAiJtSDSrnZ7Q1Cb2UYvvS2YE8u+eP97eA3XBdV5uE7vlct7Wd9aCFOgr\n"
+    "+MlV7zADh/il7jdnMAoGCCqGSM49BAMCA0gAMEUCIEHMKXr9qf/5DspXdhaYmP2c\n"
+    "mPMG0FYj8w5OPCwa9sqRAiEA+n487Gv94NjIkrbj7TQXO04Q9Bj84AlbdSSxMp/Q\n"
+    "7vU=\n"
+    "-----END CERTIFICATE-----\n";
+  static const char * const goodcn_cert =
+					// Certificate for CN=printer.example.com
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIBKzCB0aADAgECAgEBMAoGCCqGSM49BAMCMB4xHDAaBgNVBAMME3ByaW50ZXIu\n"
+    "ZXhhbXBsZS5jb20wIBcNMjYxMjEzMTMzNzQ3WhgPMjEyNjExMjAxMzM3NDdaMB4x\n"
+    "HDAaBgNVBAMME3ByaW50ZXIuZXhhbXBsZS5jb20wWTATBgcqhkjOPQIBBggqhkjO\n"
+    "PQMBBwNCAARd9QA88TTXl5n0jFW6a+FLNgBpSiJlx9WUAbDC+QAmNL6kgoag3sDN\n"
+    "u5zuVUArNJlXJ+x5V6VhcGeRcY+c1ysmMAoGCCqGSM49BAMCA0kAMEYCIQDgbTzo\n"
+    "M7LtOnwMHTdikQ7VQWEpxHIOPr84xIKkUBrjnwIhALpnqf0UtxMyr9e3JEzL1PQn\n"
+    "Gq4XP6IAE4vRaXfkW4cf\n"
+    "-----END CERTIFICATE-----\n";
 
 
   for (type = CUPS_CREDTYPE_DEFAULT; type <= CUPS_CREDTYPE_ECDSA_P521_SHA256; type ++)
@@ -695,6 +719,16 @@ do_unit_tests(void)
     testEndMessage(false, "Expected a failure");
   else
     testEndMessage(true, "%s", cupsGetErrorString());
+
+  // A commonName with an embedded nul must not match the name in front of it...
+  testBegin("cupsAreCredentialsValidForName(CN=printer.example.com<nul>.attacker.example)");
+  if (cupsAreCredentialsValidForName("printer.example.com", nulcn_cert))
+    testEndMessage(false, "Expected a failure");
+  else
+    testEnd(true);
+
+  testBegin("cupsAreCredentialsValidForName(CN=printer.example.com)");
+  testEnd(cupsAreCredentialsValidForName("printer.example.com", goodcn_cert));
 
   return (testsPassed ? 0 : 1);
 }
