@@ -158,7 +158,8 @@ httpAssembleURI(
   if (host)
   {
     const char	*hostptr;		// Pointer into hostname
-    int		have_ipv6;		// Do we have an IPv6 address?
+    bool	have_ipv6,		// Do we have an IPv6 address?
+		have_bracketed;		// Do we have a bracketed IP-literal?
 
     if (username && *username)
     {
@@ -180,16 +181,58 @@ httpAssembleURI(
     // URI format.  Since DNS-SD service names can sometimes look like
     // raw IPv6 addresses, we specifically look for "._tcp" in the name,
     // too...
-    for (hostptr = host, have_ipv6 = strchr(host, ':') && !strstr(host, "._tcp"); *hostptr && have_ipv6; hostptr ++)
+    if (*host == '[')
     {
-      if (*hostptr != ':' && !_cups_isxdigit(*hostptr))
+      // Check for an IP-literal that is already in brackets...
+      for (hostptr = host + 1; *hostptr; hostptr ++)
       {
-        have_ipv6 = *hostptr == '%';
-        break;
+        if (!_cups_isalnum(*hostptr) && !strchr("-._~:%+", *hostptr))
+          break;
+      }
+
+      have_bracketed = *hostptr == ']' && !hostptr[1] && hostptr > (host + 1);
+      have_ipv6      = false;
+    }
+    else
+    {
+      have_bracketed = false;
+
+      for (hostptr = host, have_ipv6 = strchr(host, ':') && !strstr(host, "._tcp"); *hostptr && have_ipv6; hostptr ++)
+      {
+	if (*hostptr != ':' && !_cups_isxdigit(*hostptr))
+	{
+	  have_ipv6 = *hostptr == '%';
+	  break;
+	}
       }
     }
 
-    if (have_ipv6)
+    if (have_bracketed)
+    {
+      // Copy the bracketed IP-literal, encoding a zone separator that is not
+      // already encoded ("%" -> "%25", RFC 6874)...
+      while (ptr < end && *host)
+      {
+        if (*host == '%' && strncmp(host, "%25", 3))
+        {
+          if (ptr >= (end - 2))
+            goto assemble_overflow;
+
+          *ptr++ = '%';
+          *ptr++ = '2';
+          *ptr++ = '5';
+          host ++;
+        }
+        else
+        {
+          *ptr++ = *host++;
+        }
+      }
+
+      if (*host)
+        goto assemble_overflow;
+    }
+    else if (have_ipv6)
     {
       // We have a raw IPv6 address...
       if (strchr(host, '%') && !(encoding & HTTP_URI_CODING_RFC6874))

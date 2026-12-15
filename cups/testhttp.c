@@ -224,6 +224,24 @@ static uri_test_t	uri_tests[] =	// URI test data
 			    "http", "", "server", "", 80, 0,
 			    HTTP_URI_CODING_MOST  }
 			};
+
+static struct
+{
+  const char	*hostname,		// Hostname for httpAssembleURI()
+		*uri;			// Expected URI
+}			bracket_tests[] =// Bracketed host test data
+			{
+			  { "[2001:db8::31]", "ipp://[2001:db8::31]:8631/printers/test" },
+			  { "[::1]", "ipp://[::1]:8631/printers/test" },
+			  { "[fe80::1%25eth0]", "ipp://[fe80::1%25eth0]:8631/printers/test" },
+			  { "[fe80::1%eth0]", "ipp://[fe80::1%25eth0]:8631/printers/test" },
+			  { "[v1.fe80::1+eth0]", "ipp://[v1.fe80::1+eth0]:8631/printers/test" },
+			  { "2001:db8::31", "ipp://[2001:db8::31]:8631/printers/test" },
+			  { "[]", "ipp://%5B%5D:8631/printers/test" },
+			  { "[2001:db8::31]/x", "ipp://%5B2001%3Adb8%3A%3A31%5D%2Fx:8631/printers/test" },
+			  { "[2001:db8::31", "ipp://%5B2001%3Adb8%3A%3A31:8631/printers/test" }
+			};
+
 static const struct
 {
   const char	*host;			// Hostname
@@ -540,6 +558,29 @@ main(int  argc,				// I - Number of command-line arguments
 
     if (!j)
       testEndMessage(true, "%d URIs tested", k);
+
+    // Test httpAssembleURI() with hostnames that are already in URI form...
+    testBegin("httpAssembleURI(bracketed host)");
+    for (i = 0, j = 0; i < (int)(sizeof(bracket_tests) / sizeof(bracket_tests[0])); i ++)
+    {
+      uri_status = httpAssembleURIf(HTTP_URI_CODING_ALL, buffer, sizeof(buffer), "ipp", NULL, bracket_tests[i].hostname, 8631, "/printers/%s", "test");
+
+      if (uri_status != HTTP_URI_STATUS_OK || strcmp(buffer, bracket_tests[i].uri))
+      {
+        failures ++;
+
+        if (!j)
+        {
+          testEnd(false);
+          j = 1;
+        }
+
+        testError("\"%s\": %s, assembled = \"%s\"", bracket_tests[i].hostname, uri_status_strings[uri_status + 8], buffer);
+      }
+    }
+
+    if (!j)
+      testEndMessage(true, "%d hostnames tested", (int)(sizeof(bracket_tests) / sizeof(bracket_tests[0])));
 
     // httpAssembleUUID
     testBegin("httpAssembleUUID");
