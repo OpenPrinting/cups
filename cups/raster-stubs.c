@@ -212,10 +212,13 @@ cupsRasterReadHeader2(
  * 'cupsRasterReadPixels()' - Read one or more lines of raster pixels.
  *
  * This function reads whole lines of raster pixels from the stream "r".  The
- * length specified by "len" must be at least the line length from the
- * `cupsBytesPerLine` member of the current page header.  As many whole lines
- * as fit in "len" are read, up to the number of lines left on the page, and
- * the number of bytes read is returned.  Partial lines are not supported.
+ * buffer pointed by "p" and the length specified by "len" must be at least the
+ * line length from the `cupsBytesPerLine` member of the current page header.
+ * As many whole lines as will fit in "len" bytes are read up to the number of
+ * lines remaining on the page.  The actual number of bytes for those lines is
+ * returned or `0` on error or end-of-page.
+ *
+ * > Note: Reading of partial lines is not supported.
  */
 
 unsigned				/* O - Number of bytes read */
@@ -288,11 +291,13 @@ cupsRasterWriteHeader2(
  * 'cupsRasterWritePixels()' - Write one or more lines of raster pixels.
  *
  * This function writes whole lines of raster pixels to the stream "r".  The
- * length specified by "len" must be at least the line length from the
- * `cupsBytesPerLine` member of the current page header.  As many whole lines
- * as fit in "len" are written, up to the number of lines left on the page,
- * and the number of bytes written is returned.  Partial lines are not
- * supported.
+ * buffer pointed by "p" and the length specified by "len" must be at least the
+ * line length from the `cupsBytesPerLine` member of the current page header.
+ * As many whole lines as will fit in "len" bytes are written up to the number
+ * of lines remaining on the page.  The actual number of bytes for those lines
+ * is returned or `0` on error or end-of-page.
+ *
+ * > Note: Writing of partial lines is not supported.
  */
 
 unsigned				/* O - Number of bytes written */
