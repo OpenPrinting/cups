@@ -4419,19 +4419,26 @@ ippValidateAttribute(
 
         if ((i = regcomp(&re,
 			 "^("
-			 "(([a-z]{2,3}(-[a-z][a-z][a-z]){0,3})|[a-z]{4,8})"
-								/* language */
-			 "(-[a-z][a-z][a-z][a-z]){0,1}"		/* script */
-			 "(-([a-z][a-z]|[0-9][0-9][0-9])){0,1}"	/* region */
-			 "(-([a-z]{5,8}|[0-9][0-9][0-9]))*"	/* variant */
-			 "(-[a-wy-z](-[a-z0-9]{2,8})+)*"	/* extension */
-			 "(-x(-[a-z0-9]{1,8})+)*"		/* privateuse */
+			 "(([a-zA-Z]{2,3}(-[a-zA-Z][a-zA-Z][a-zA-Z]){0,3})|[a-zA-Z]{4,8})"
+					/* language */
+			 "(-[a-zA-Z][a-zA-Z][a-zA-Z][a-zA-Z]){0,1}"
+					/* script */
+			 "(-([a-zA-Z][a-zA-Z]|[0-9][0-9][0-9])){0,1}"
+					/* region */
+			 "(-([a-zA-Z]{5,8}|[0-9][0-9][0-9]))*"
+					/* variant */
+			 "(-[a-wy-zA-WY-Z](-[a-zA-Z0-9]{2,8})+)*"
+					/* extension */
+			 "(-x(-[a-zA-Z0-9]{1,8})+)*"
+			 		/* privateuse */
 			 "|"
-			 "x(-[a-z0-9]{1,8})+"			/* privateuse */
+			 "x(-[a-zA-Z0-9]{1,8})+"
+					/* privateuse */
 			 "|"
-			 "[a-z]{1,3}(-[a-z][0-9]{2,8}){1,2}"	/* grandfathered */
+			 "[a-zA-Z]{1,3}(-[a-zA-Z][0-9]{2,8}){1,2}"
+					/* grandfathered */
 			 ")$",
-			 REG_NOSUB | REG_EXTENDED | REG_ICASE)) != 0)
+			 REG_NOSUB | REG_EXTENDED)) != 0)
         {
           char	temp[256];		/* Temporary error string */
 
@@ -4475,14 +4482,17 @@ ippValidateAttribute(
 
         if ((i = regcomp(&re,
 			 "^"
-			 "[-a-z0-9!#$&.+^_]{1,127}"		/* type-name */
+			 "[-a-zA-Z0-9!#$&.+^_]{1,127}"
+					/* type-name */
 			 "/"
-			 "[-a-z0-9!#$&.+^_]{1,127}"		/* subtype-name */
-			 "(;[-a-z0-9!#$&.+^_]{1,127}="	/* parameter= */
-			 "([-a-z0-9!#$&.+^_]{1,127}|\"[^\"]*\"))*"
-			 					/* value */
+			 "[-a-zA-Z0-9!#$&.+^_]{1,127}"
+					/* subtype-name */
+			 "(;[-a-zA-Z0-9!#$&.+^_]{1,127}="
+					/* argument= */
+			 "([-a-zA-Z0-9!#$&.+^_]{1,127}|\"[^\"]*\"))*"
+					/* value */
 			 "$",
-			 REG_NOSUB | REG_EXTENDED | REG_ICASE)) != 0)
+			 REG_NOSUB | REG_EXTENDED)) != 0)
         {
           char	temp[256];		/* Temporary error string */
 

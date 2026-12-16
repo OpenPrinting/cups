@@ -5,8 +5,12 @@ v2.4.22 - YYYY-MM-DD
 --------------------
 
 - Fixed some EPSON dot matrix driver issues (Issue #1843, Issue #1844)
-- Fixed parsing of the userinfo section of URIs.
+- Fixed a regression in `cupsRasterRead/WritePixels` that prevented some legacy
+  printer drivers from working (Issue #1857)
 - Fixed ippeveprinter binding on localhost (Issue #1864)
+- Fixed a regression in `ippValidateAttribute` that caused clients in certain
+  locales to lose access to printers (Issue #1884)
+- Fixed parsing of the userinfo section of URIs.
 
 
 v2.4.21 - 2026-12-08
