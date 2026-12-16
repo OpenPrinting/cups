@@ -342,7 +342,15 @@ do_raster_tests(cups_mode_t mode)	// O - Write mode
 	  {
 	    testBegin("cupsRasterWritePixels(%u)", datalen);
 
-	    testEnd(cupsRasterWritePixels(r, data, datalen) == datalen);
+	    if (cupsRasterWritePixels(r, data, datalen) == datalen)
+	    {
+	      testEnd(true);
+	    }
+	    else
+	    {
+	      testEnd(false);
+	      errors ++;
+	    }
 	  }
         }
       }
