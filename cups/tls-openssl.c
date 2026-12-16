@@ -2609,7 +2609,7 @@ openssl_validate_name(
 {
   bool		result = false;		// Return value
   int		cnindex;		// Index of commonName value
-  X509_NAME	*subject;		// Subject name
+  const X509_NAME *subject;		// Subject name
   size_t	common_len = strlen(common_name);
 					// Length of common name
   STACK_OF(GENERAL_NAME) *names = NULL;
