@@ -2475,9 +2475,9 @@ cupsdSetPrinterAttrs(cupsd_printer_t *p)/* I - Printer to setup */
       for (filter = (char *)cupsArrayFirst(p->pc->prefilters); filter; filter = (char *)cupsArrayNext(p->pc->prefilters))
 	add_printer_filter(p, p->prefiltertype, filter);
     }
-  }
 
-  cupsRWUnlock(&MimeLock);
+    cupsRWUnlock(&MimeLock);
+  }
 
  /*
   * Copy marker attributes as needed...
