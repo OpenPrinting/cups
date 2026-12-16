@@ -480,6 +480,7 @@ mime_free_ftypes(mime_ftypes_t *c,	// I - Filter cache data
 {
   (void)data;
 
+  cupsArrayDelete(c->srcs);
   free(c);
 }
 
