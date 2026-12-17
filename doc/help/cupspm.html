@@ -7011,7 +7011,7 @@ page headers and copying only the version 1 data into the provided buffer.
 <h4 class="returnvalue">Return Value</h4>
 <p class="description">1 on success, 0 on failure/end-of-file</p>
 <h3 class="function"><a id="cupsRasterReadPixels">cupsRasterReadPixels</a></h3>
-<p class="description">Read a line of raster pixels.</p>
+<p class="description">Read one or more lines of raster pixels.</p>
 <p class="code">
 <span class="reserved">unsigned</span> cupsRasterReadPixels(<a href="#cups_raster_t">cups_raster_t</a> *r, <span class="reserved">unsigned</span> <span class="reserved">char</span> *p, <span class="reserved">unsigned</span> len);</p>
 <h4 class="parameters">Parameters</h4>
@@ -7026,9 +7026,17 @@ page headers and copying only the version 1 data into the provided buffer.
 <h4 class="returnvalue">Return Value</h4>
 <p class="description">Number of bytes read</p>
 <h4 class="discussion">Discussion</h4>
-<p class="discussion">This function reads a single line of raster pixels from the stream &quot;r&quot;.  The
-buffer pointed by &quot;p&quot; and the length specified by &quot;len&quot; must use the line
-length from the <code>cupsBytesPerLine</code> member of the current page header.</p>
+<p class="discussion">This function reads whole lines of raster pixels from the stream &quot;r&quot;.  The
+buffer pointed by &quot;p&quot; and the length specified by &quot;len&quot; must be at least the
+line length from the <code>cupsBytesPerLine</code> member of the current page header.
+As many whole lines as will fit in &quot;len&quot; bytes are read up to the number of
+lines remaining on the page.  The actual number of bytes for those lines is
+returned or <code>0</code> on error or end-of-page.<br>
+<br>
+</p><blockquote>
+Note: Reading of partial lines is not supported.</blockquote>
+
+</p>
 <h3 class="function"><span class="info">&#160;DEPRECATED&#160;</span><a id="cupsRasterWriteHeader">cupsRasterWriteHeader</a></h3>
 <p class="description">Write a raster page header from a version 1 page
                             header structure.</p>
@@ -7066,7 +7074,7 @@ length from the <code>cupsBytesPerLine</code> member of the current page header.
 
 </p>
 <h3 class="function"><a id="cupsRasterWritePixels">cupsRasterWritePixels</a></h3>
-<p class="description">Write a line of raster pixels.</p>
+<p class="description">Write one or more lines of raster pixels.</p>
 <p class="code">
 <span class="reserved">unsigned</span> cupsRasterWritePixels(<a href="#cups_raster_t">cups_raster_t</a> *r, <span class="reserved">unsigned</span> <span class="reserved">char</span> *p, <span class="reserved">unsigned</span> len);</p>
 <h4 class="parameters">Parameters</h4>
@@ -7081,9 +7089,17 @@ length from the <code>cupsBytesPerLine</code> member of the current page header.
 <h4 class="returnvalue">Return Value</h4>
 <p class="description">Number of bytes written</p>
 <h4 class="discussion">Discussion</h4>
-<p class="discussion">This function writes a single line of raster pixels to the stream &quot;r&quot;.  The
-buffer pointed by &quot;p&quot; and the length specified by &quot;len&quot; must use the line
-length from the <code>cupsBytesPerLine</code> member of the current page header.</p>
+<p class="discussion">This function writes whole lines of raster pixels to the stream &quot;r&quot;.  The
+buffer pointed by &quot;p&quot; and the length specified by &quot;len&quot; must be at least the
+line length from the <code>cupsBytesPerLine</code> member of the current page header.
+As many whole lines as will fit in &quot;len&quot; bytes are written up to the number
+of lines remaining on the page.  The actual number of bytes for those lines is
+returned or <code>0</code> on error or end-of-page.<br>
+<br>
+</p><blockquote>
+Note: Writing of partial lines is not supported.</blockquote>
+
+</p>
 <h3 class="function"><span class="info">&#160;CUPS 1.4&#160;</span><a id="cupsReadResponseData">cupsReadResponseData</a></h3>
 <p class="description">Read additional data after the IPP response.</p>
 <p class="code">
