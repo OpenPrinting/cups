@@ -77,7 +77,8 @@ static ssize_t	cups_raster_read(cups_raster_t *r, unsigned char *buf, size_t byt
 static int	cups_raster_update(cups_raster_t *r);
 static ssize_t	cups_raster_write(cups_raster_t *r, const unsigned char *pixels);
 static void	cups_swap(unsigned char *buf, size_t bytes);
-static void	cups_swap_copy(unsigned char *dst, const unsigned char *src, size_t bytes);
+static void	cups_copy(void *dst, const void *src, size_t bytes);
+static void	cups_swap_copy(void *dst, const void *src, size_t bytes);
 
 
 //
@@ -1968,10 +1969,10 @@ cups_raster_write(
   if (r->swapped && (r->header.cupsBitsPerColor == 16 || r->header.cupsBitsPerPixel == 12 || r->header.cupsBitsPerPixel == 16))
   {
     DEBUG_puts("4cups_raster_write: Swapping bytes when writing.");
-    cf = (_cups_copyfunc_t)cups_swap_copy;
+    cf = cups_swap_copy;
   }
   else
-    cf = (_cups_copyfunc_t)memcpy;
+    cf = cups_copy;
 
   // Allocate a write buffer as needed...
   count = r->header.cupsBytesPerLine * 2;
@@ -2081,15 +2082,37 @@ cups_swap(unsigned char *buf,		// I - Buffer to swap
 
 
 //
+// 'cups_copy()' - Copy raster data.
+//
+// This wrapper gives memcpy() the type of `_cups_copyfunc_t`, since calling a
+// function through a pointer of a different type is undefined behavior.
+//
+
+static void
+cups_copy(void       *dst,		// I - Destination
+          const void *src,		// I - Source
+          size_t     bytes)		// I - Number of bytes to copy
+{
+  memcpy(dst, src, bytes);
+}
+
+
+//
 // 'cups_swap_copy()' - Copy and swap bytes in raster data...
 //
 
 static void
 cups_swap_copy(
-    unsigned char       *dst,		// I - Destination
-    const unsigned char *src,		// I - Source
-    size_t              bytes)		// I - Number of bytes to swap
+    void       *dstptr,			// I - Destination
+    const void *srcptr,			// I - Source
+    size_t     bytes)			// I - Number of bytes to swap
 {
+  unsigned char		*dst = (unsigned char *)dstptr;
+					// Destination bytes
+  const unsigned char	*src = (const unsigned char *)srcptr;
+					// Source bytes
+
+
   bytes /= 2;
 
   while (bytes > 0)
