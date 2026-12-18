@@ -11,6 +11,8 @@ v2.4.22 - YYYY-MM-DD
 - Fixed a regression in `ippValidateAttribute` that caused clients in certain
   locales to lose access to printers (Issue #1884)
 - Fixed parsing of the userinfo section of URIs.
+- Fixed a regression in `cupsGetDests` that hid all printers when one printer
+  attribute was invalid (Issue #1892)
 
 
 v2.4.21 - 2026-12-08
