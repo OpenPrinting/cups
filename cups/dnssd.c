@@ -194,10 +194,10 @@ struct _cups_dnssd_service_s		// DNS-SD service registration
 // Local functions...
 //
 
-static void		delete_browse(cups_dnssd_browse_t *browse);
-static void		delete_query(cups_dnssd_query_t *query);
-static void		delete_resolve(cups_dnssd_resolve_t *resolve);
-static void		delete_service(cups_dnssd_service_t *service);
+static void		delete_browse(void *element, void *data);
+static void		delete_query(void *element, void *data);
+static void		delete_resolve(void *element, void *data);
+static void		delete_service(void *element, void *data);
 static void		report_error(cups_dnssd_t *dnssd, const char *message, ...) _CUPS_FORMAT(2,3);
 
 #ifdef HAVE_MDNSRESPONDER
@@ -533,7 +533,7 @@ cupsDNSSDBrowseNew(
   if (!dnssd->browses)
   {
     // Create an array of browsers...
-    if ((dnssd->browses = cupsArrayNew3(NULL, NULL, NULL, 0, NULL, (cups_afree_cb_t)delete_browse)) == NULL)
+    if ((dnssd->browses = cupsArrayNew3(NULL, NULL, NULL, 0, NULL, delete_browse)) == NULL)
     {
       // Unable to create...
       free(browse);
@@ -1095,7 +1095,7 @@ cupsDNSSDQueryNew(
   {
     // Create an array of resolvers...
     DEBUG_puts("2cupsDNSSDQueryNew: Creating queries array.");
-    if ((dnssd->queries = cupsArrayNew3(NULL, NULL, NULL, 0, NULL, (cups_afree_cb_t)delete_query)) == NULL)
+    if ((dnssd->queries = cupsArrayNew3(NULL, NULL, NULL, 0, NULL, delete_query)) == NULL)
     {
       // Unable to create...
       free(query);
@@ -1262,7 +1262,7 @@ cupsDNSSDResolveNew(
   {
     // Create an array of resolvers...
     DEBUG_puts("2cupsDNSSDResolveNew: Creating resolver array.");
-    if ((dnssd->resolves = cupsArrayNew3(NULL, NULL, NULL, 0, NULL, (cups_afree_cb_t)delete_resolve)) == NULL)
+    if ((dnssd->resolves = cupsArrayNew3(NULL, NULL, NULL, 0, NULL, delete_resolve)) == NULL)
     {
       // Unable to create...
       DEBUG_printf("2cupsDNSSDResolveNew: Unable to allocate memory: %s", strerror(errno));
@@ -1796,7 +1796,7 @@ cupsDNSSDServiceNew(
   if (!dnssd->services)
   {
     // Create an array of services...
-    if ((dnssd->services = cupsArrayNew3(NULL, NULL, NULL, 0, NULL, (cups_afree_cb_t)delete_service)) == NULL)
+    if ((dnssd->services = cupsArrayNew3(NULL, NULL, NULL, 0, NULL, delete_service)) == NULL)
     {
       // Unable to create...
       free(service->name);
@@ -2022,8 +2022,15 @@ cupsDNSSDSetHostName(
 
 static void
 delete_browse(
-    cups_dnssd_browse_t *browse)	// I - Browse request
+    void *element,			// I - Browse request
+    void *data)				// I - Callback data (unused)
 {
+  cups_dnssd_browse_t *browse = (cups_dnssd_browse_t *)element;
+					// Browse request
+
+
+  (void)data;
+
 #ifdef HAVE_MDNSRESPONDER
   DNSServiceRefDeallocate(browse->ref);
 
@@ -2054,8 +2061,15 @@ delete_browse(
 
 static void
 delete_query(
-    cups_dnssd_query_t *query)		// I - Query request
+    void *element,			// I - Query request
+    void *data)				// I - Callback data (unused)
 {
+  cups_dnssd_query_t *query = (cups_dnssd_query_t *)element;
+					// Query request
+
+
+  (void)data;
+
 #ifdef HAVE_MDNSRESPONDER
   DNSServiceRefDeallocate(query->ref);
 
@@ -2078,8 +2092,15 @@ delete_query(
 
 static void
 delete_resolve(
-    cups_dnssd_resolve_t *resolve)	// I - Resolve request
+    void *element,			// I - Resolve request
+    void *data)				// I - Callback data (unused)
 {
+  cups_dnssd_resolve_t *resolve = (cups_dnssd_resolve_t *)element;
+					// Resolve request
+
+
+  (void)data;
+
 #ifdef HAVE_MDNSRESPONDER
   DNSServiceRefDeallocate(resolve->ref);
 
@@ -2103,8 +2124,15 @@ delete_resolve(
 
 static void
 delete_service(
-    cups_dnssd_service_t *service)	// I - Service
+    void *element,			// I - Service
+    void *data)				// I - Callback data (unused)
 {
+  cups_dnssd_service_t *service = (cups_dnssd_service_t *)element;
+					// Service
+
+
+  (void)data;
+
   free(service->name);
 
 #ifdef HAVE_MDNSRESPONDER

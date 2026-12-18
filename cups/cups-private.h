@@ -210,6 +210,7 @@ typedef struct _cups_globals_s		// CUPS global state data
   cups_ptype_t		filter_type;	// FilterType values from client.conf
   cups_ptype_t		filter_type_mask;
 					// FilterType mask
+  cups_password_cb_t	password_cb1;	// Legacy 1-argument password callback
 } _cups_globals_t;
 
 typedef struct _cups_media_db_s		// Media database
@@ -280,6 +281,7 @@ extern int		_cupsGet1284Values(const char *device_id, cups_option_t **values) _C
 extern const char	*_cupsGetDestResource(cups_dest_t *dest, unsigned flags, char *resource, size_t resourcesize) _CUPS_PRIVATE;
 extern int		_cupsGetDests(http_t *http, ipp_op_t op, const char *name, cups_dest_t **dests, cups_ptype_t type, cups_ptype_t mask) _CUPS_PRIVATE;
 extern const char	*_cupsGetPassword(const char *prompt) _CUPS_PRIVATE;
+extern const char	*_cupsGetPassword2(const char *prompt, http_t *http, const char *method, const char *resource, void *cb_data) _CUPS_INTERNAL;
 extern void		_cupsGlobalLock(void) _CUPS_PRIVATE;
 extern _cups_globals_t	*_cupsGlobals(void) _CUPS_PRIVATE;
 extern void		_cupsGlobalUnlock(void) _CUPS_PRIVATE;

@@ -30,7 +30,6 @@ static cups_array_t	*stringpool = NULL;
  * Local functions...
  */
 
-static int	compare_sp_items(_cups_sp_item_t *a, _cups_sp_item_t *b, void *data);
 static void	validate_end(char *s, char *end);
 
 
@@ -521,8 +520,8 @@ char *					/* O - String pointer */
 _cupsStrAlloc(const char *s)		/* I - String */
 {
   size_t		slen;		/* Length of string */
-  _cups_sp_item_t	*item,		/* String pool item */
-			*key;		/* Search key */
+  char			*str;		/* Pooled string */
+  _cups_sp_item_t	*item;		/* String pool item */
 
 
  /*
@@ -539,7 +538,7 @@ _cupsStrAlloc(const char *s)		/* I - String */
   cupsMutexLock(&sp_mutex);
 
   if (!stringpool)
-    stringpool = cupsArrayNew((cups_array_func_t)compare_sp_items, NULL);
+    stringpool = cupsArrayNew(_cupsArrayStrcmp, NULL);
 
   if (!stringpool)
   {
@@ -552,14 +551,13 @@ _cupsStrAlloc(const char *s)		/* I - String */
   * See if the string is already in the pool...
   */
 
-  key = (_cups_sp_item_t *)(s - offsetof(_cups_sp_item_t, str));
-
-  if ((item = (_cups_sp_item_t *)cupsArrayFind(stringpool, key)) != NULL)
+  if ((str = (char *)cupsArrayFind(stringpool, (void *)s)) != NULL)
   {
    /*
     * Found it, return the cached string...
     */
 
+    item = (_cups_sp_item_t *)(str - offsetof(_cups_sp_item_t, str));
     item->ref_count ++;
 
 #ifdef DEBUG_GUARDS
@@ -600,7 +598,7 @@ _cupsStrAlloc(const char *s)		/* I - String */
   * Add the string to the pool and return it...
   */
 
-  cupsArrayAdd(stringpool, item);
+  cupsArrayAdd(stringpool, item->str);
 
   cupsMutexUnlock(&sp_mutex);
 
@@ -648,17 +646,17 @@ _cupsStrDate(char   *buf,		/* I - Buffer */
 void
 _cupsStrFlush(void)
 {
-  _cups_sp_item_t	*item;		/* Current item */
+  char			*str;		/* Current string */
 
 
   DEBUG_printf("4_cupsStrFlush: %d strings in array", cupsArrayCount(stringpool));
 
   cupsMutexLock(&sp_mutex);
 
-  for (item = (_cups_sp_item_t *)cupsArrayFirst(stringpool);
-       item;
-       item = (_cups_sp_item_t *)cupsArrayNext(stringpool))
-    free(item);
+  for (str = (char *)cupsArrayFirst(stringpool);
+       str;
+       str = (char *)cupsArrayNext(stringpool))
+    free(str - offsetof(_cups_sp_item_t, str));
 
   cupsArrayDelete(stringpool);
   stringpool = NULL;
@@ -754,8 +752,8 @@ _cupsStrFormatd(char         *buf,	/* I - String */
 void
 _cupsStrFree(const char *s)		/* I - String to free */
 {
-  _cups_sp_item_t	*item,		/* String pool item */
-			*key;		/* Search key */
+  char			*str;		/* Pooled string */
+  _cups_sp_item_t	*item;		/* String pool item */
 
 
  /*
@@ -771,18 +769,18 @@ _cupsStrFree(const char *s)		/* I - String to free */
 
   cupsMutexLock(&sp_mutex);
 
-  key = (_cups_sp_item_t *)(s - offsetof(_cups_sp_item_t, str));
-
-  if ((item = (_cups_sp_item_t *)cupsArrayFind(stringpool, key)) != NULL && item == key)
+  if ((str = (char *)cupsArrayFind(stringpool, (void *)s)) != NULL && str == s)
   {
    /*
     * Found it, dereference...
     */
 
+    item = (_cups_sp_item_t *)(str - offsetof(_cups_sp_item_t, str));
+
 #ifdef DEBUG_GUARDS
-    if (key->guard != _CUPS_STR_GUARD)
+    if (item->guard != _CUPS_STR_GUARD)
     {
-      DEBUG_printf("5_cupsStrFree: Freeing string %p(%s), guard=%08x, ref_count=%d", key, key->str, key->guard, key->ref_count);
+      DEBUG_printf("5_cupsStrFree: Freeing string %p(%s), guard=%08x, ref_count=%d", item, item->str, item->guard, item->ref_count);
       abort();
     }
 #endif /* DEBUG_GUARDS */
@@ -795,7 +793,7 @@ _cupsStrFree(const char *s)		/* I - String to free */
       * Remove and free...
       */
 
-      cupsArrayRemove(stringpool, item);
+      cupsArrayRemove(stringpool, str);
 
       free(item);
     }
@@ -992,6 +990,7 @@ _cupsStrStatistics(size_t *alloc_bytes,	/* O - Allocated bytes */
 			abytes,		/* Allocated string bytes */
 			tbytes,		/* Total string bytes */
 			len;		/* Length of string */
+  char			*str;		/* Current string */
   _cups_sp_item_t	*item;		/* Current item */
 
 
@@ -1002,14 +1001,15 @@ _cupsStrStatistics(size_t *alloc_bytes,	/* O - Allocated bytes */
   cupsMutexLock(&sp_mutex);
 
   for (count = 0, abytes = 0, tbytes = 0,
-           item = (_cups_sp_item_t *)cupsArrayFirst(stringpool);
-       item;
-       item = (_cups_sp_item_t *)cupsArrayNext(stringpool))
+           str = (char *)cupsArrayFirst(stringpool);
+       str;
+       str = (char *)cupsArrayNext(stringpool))
   {
    /*
     * Count allocated memory, using a 64-bit aligned buffer as a basis.
     */
 
+    item   = (_cups_sp_item_t *)(str - offsetof(_cups_sp_item_t, str));
     count  += item->ref_count;
     len    = (strlen(item->str) + 8) & (size_t)~7;
     abytes += sizeof(_cups_sp_item_t) + len;
@@ -1113,21 +1113,6 @@ _cups_strncasecmp(const char *s,	/* I - First string */
     return (1);
   else
     return (-1);
-}
-
-
-/*
- * 'compare_sp_items()' - Compare two string pool items...
- */
-
-static int				/* O - Result of comparison */
-compare_sp_items(_cups_sp_item_t *a,	/* I - First item */
-                 _cups_sp_item_t *b,	/* I - Second item */
-                 void            *data)         /* I - Unused */
-{
-  (void)data;
-
- return (strcmp(a->str, b->str));
 }
 
 

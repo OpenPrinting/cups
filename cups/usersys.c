@@ -99,6 +99,7 @@ static int	cups_apple_get_string(CFStringRef key, char *value, size_t valsize);
 static int	cups_boolean_value(const char *value);
 static void	cups_finalize_client_conf(_cups_client_conf_t *cc);
 static void	cups_init_client_conf(_cups_client_conf_t *cc);
+static const char *cups_password_cb1(const char *prompt, http_t *http, const char *method, const char *resource, void *cb_data);
 static void	cups_read_client_conf(cups_file_t *fp, _cups_client_conf_t *cc);
 static void	cups_set_default_ipp_port(_cups_globals_t *cg);
 static void	cups_set_browse_domains(_cups_client_conf_t *cc, const char *value);
@@ -491,9 +492,15 @@ cupsSetPasswordCB(cups_password_cb_t cb)// I - Callback function
 
 
   if (cb == (cups_password_cb_t)0)
-    cg->password_cb = (cups_password_cb2_t)_cupsGetPassword;
+  {
+    cg->password_cb  = _cupsGetPassword2;
+    cg->password_cb1 = NULL;
+  }
   else
-    cg->password_cb = (cups_password_cb2_t)cb;
+  {
+    cg->password_cb  = cups_password_cb1;
+    cg->password_cb1 = cb;
+  }
 
   cg->password_data = NULL;
 }
@@ -523,10 +530,11 @@ cupsSetPasswordCB2(
 
 
   if (cb == (cups_password_cb2_t)0)
-    cg->password_cb = (cups_password_cb2_t)_cupsGetPassword;
+    cg->password_cb = _cupsGetPassword2;
   else
     cg->password_cb = cb;
 
+  cg->password_cb1  = NULL;
   cg->password_data = cb_data;
 }
 
@@ -1047,6 +1055,27 @@ _cupsGetPassword(const char *prompt)	// I - Prompt string
     return (NULL);
   }
 #endif // _WIN32
+}
+
+
+//
+// '_cupsGetPassword2()' - Default 5-argument password callback wrapper.
+//
+
+const char *				// O - Password or `NULL` if none
+_cupsGetPassword2(
+    const char *prompt,			// I - Prompt string
+    http_t     *http,			// I - Connection to server (unused)
+    const char *method,			// I - Request method (unused)
+    const char *resource,		// I - Resource path (unused)
+    void       *cb_data)		// I - Callback data (unused)
+{
+  (void)http;
+  (void)method;
+  (void)resource;
+  (void)cb_data;
+
+  return (_cupsGetPassword(prompt));
 }
 
 
@@ -1602,6 +1631,33 @@ cups_init_client_conf(
   if (cups_apple_get_string(kUserAgentTokensKey, sval, sizeof(sval)))
     cups_set_uatokens(cc, sval);
 #endif // __APPLE__
+}
+
+
+//
+// 'cups_password_cb1()' - Invoke legacy 1-argument password callback.
+//
+
+static const char *			// O - Password or `NULL` if none
+cups_password_cb1(
+    const char *prompt,			// I - Prompt string
+    http_t     *http,			// I - Connection to server (unused)
+    const char *method,			// I - Request method (unused)
+    const char *resource,		// I - Resource path (unused)
+    void       *cb_data)		// I - Callback data (unused)
+{
+  _cups_globals_t *cg = _cupsGlobals();	// Pointer to library globals
+
+
+  (void)http;
+  (void)method;
+  (void)resource;
+  (void)cb_data;
+
+  if (cg->password_cb1)
+    return ((cg->password_cb1)(prompt));
+  else
+    return (_cupsGetPassword(prompt));
 }
 
 
