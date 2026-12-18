@@ -2171,7 +2171,7 @@ cupsdSetPrinterAttr(
 
   if (!strcmp(name, "marker-names"))
   {
-    ipp_attribute_t *supply_desc = ippFindAttribute(p->attrs, "printer-supply-description", IPP_TAG_TEXT);
+    ipp_attribute_t *supply_desc = ippFindAttribute(p->attrs, "printer-supply-description", IPP_TAG_ZERO);
 					/* printer-supply-description attribute */
 
     if (supply_desc != NULL)
