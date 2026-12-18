@@ -327,3 +327,59 @@
 	# What attributes do we expect?
 	EXPECT media-col-default
 }
+{
+	# The name of the test...
+	NAME "Get Printers Starting With Test1"
+
+	# The operation to use
+	OPERATION cups-get-printers
+	RESOURCE /
+
+	# The attributes to send
+	GROUP operation
+	ATTR charset attributes-charset utf-8
+	ATTR language attributes-natural-language en
+	ATTR name first-printer-name Test1
+
+	# What statuses are OK?
+	STATUS successful-ok
+
+	# What attributes do we expect?
+	EXPECT printer-name
+}
+{
+	# The name of the test...
+	NAME "Get Printer Attributes After first-printer-name"
+
+	# The operation to use
+	OPERATION get-printer-attributes
+	RESOURCE /
+
+	# The attributes to send
+	GROUP operation
+	ATTR charset attributes-charset utf-8
+	ATTR language attributes-natural-language en
+	ATTR uri printer-uri $scheme://$hostname:$port/printers/Test1
+
+	# What statuses are OK?
+	STATUS successful-ok
+}
+{
+	# The name of the test...
+	NAME "Get Printers After first-printer-name (Issue #1877)"
+
+	# The operation to use
+	OPERATION cups-get-printers
+	RESOURCE /
+
+	# The attributes to send
+	GROUP operation
+	ATTR charset attributes-charset utf-8
+	ATTR language attributes-natural-language en
+
+	# What statuses are OK?
+	STATUS successful-ok
+
+	# What attributes do we expect?
+	EXPECT printer-name
+}
