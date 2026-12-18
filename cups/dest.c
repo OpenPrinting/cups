@@ -1267,6 +1267,7 @@ _cupsGetDests(http_t       *http,	/* I  - Connection to server or
   ipp_t		*request,		// IPP Request
 		*response;		// IPP Response
   ipp_attribute_t *attr;		// Current attribute
+  int		num_invalid = 0;	// Number of invalid attributes
   const char	*printer_name,		// printer-name attribute
 		*printer_location;	// printer-location attribute
   char		uri[1024];		// printer-uri value
@@ -1364,17 +1365,6 @@ _cupsGetDests(http_t       *http,	/* I  - Connection to server or
 
   if ((response = cupsDoRequest(http, request, "/")) != NULL)
   {
-   /*
-    * Make sure the server is OK...
-    */
-
-    if (!ippValidateAttributes(response))
-    {
-      // No, don't try to use any of its response...
-      ippDelete(response);
-      return (num_dests);
-    }
-
     for (attr = response->attrs; attr != NULL; attr = attr->next)
     {
      /*
@@ -1398,6 +1388,15 @@ _cupsGetDests(http_t       *http,	/* I  - Connection to server or
 
       for (; attr && attr->group_tag == IPP_TAG_PRINTER; attr = attr->next)
       {
+        // Ignore invalid attributes from the server, but keep the rest of
+        // this printer and any other printers in the response (Issue #1892)
+        if (!ippValidateAttribute(attr))
+        {
+          DEBUG_printf("1_cupsGetDests: Ignoring invalid attribute \"%s\": %s", attr->name, cupsGetErrorString());
+          num_invalid ++;
+          continue;
+        }
+
 	if (attr->value_tag != IPP_TAG_INTEGER &&
 	    attr->value_tag != IPP_TAG_ENUM &&
 	    attr->value_tag != IPP_TAG_BOOLEAN &&
@@ -1522,6 +1521,16 @@ _cupsGetDests(http_t       *http,	/* I  - Connection to server or
 
       if (attr == NULL)
 	break;
+    }
+
+    if (num_invalid > 0)
+    {
+      // Restore the response status since ippValidateAttribute sets the last
+      // error...
+      ipp_attribute_t *message = ippFindAttribute(response, "status-message", IPP_TAG_TEXT);
+					// status-message attribute
+
+      _cupsSetError(ippGetStatusCode(response), message ? ippGetString(message, 0, NULL) : ippErrorString(ippGetStatusCode(response)), 0);
     }
 
     ippDelete(response);
