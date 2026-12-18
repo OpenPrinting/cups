@@ -1028,9 +1028,12 @@ fi
 # 2 requests (Create-Job, Send-Document) * number of jobs (2 - one for undefined
 # low limit, one for undefined upper limit)
 
+# Number of requests from the PageSize + media test in 4.3-job-ops.test - total
+# 2 in 'expected': Create-Job and Cancel-Job
+
 # Requests logged
 count=`wc -l $BASE/log/access_log | awk '{print $1}'`
-expected=`expr 35 + 18 + 30 + $pjobs \* 8 + $pprinters \* $pjobs \* 4 + 2 + 2 + 5 + 4`
+expected=`expr 35 + 18 + 30 + $pjobs \* 8 + $pprinters \* $pjobs \* 4 + 2 + 2 + 5 + 4 + 2`
 if test $count != $expected; then
 	echo "FAIL: $count requests logged, expected $expected."
 	echo "    <p>FAIL: $count requests logged, expected $expected.</p>" >>$strfile

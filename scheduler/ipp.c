@@ -1160,6 +1160,7 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
   ipp_tag_t	value_tag;		/* Current syntax */
   int		count;			/* Number of values */
   int		exact;			/* Did we have an exact match? */
+  const char	*pagesize;		/* PPD page size for media/media-col */
   ipp_attribute_t *media_margin;	/* media-*-margin attribute */
   ipp_t		*unsup_col;		/* media-col in unsupported response */
   static const char * const readonly[] =/* List of read-only attributes */
@@ -1270,6 +1271,14 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
 
   if ((priority = cupsGetIntegerOption("job-priority", printer->num_options, printer->options)) <= 0)
     priority = 50;
+
+ /*
+  * Look up the page size before walking the request, since
+  * _ppdCacheGetPageSize() calls ippFindAttribute() on the request and would
+  * move the attribute pointer used by the loop below (Issue #1878)...
+  */
+
+  pagesize = _ppdCacheGetPageSize(printer->pc, con->request, NULL, &exact);
 
   for (attr = ippGetFirstAttribute(con->request); attr; attr = ippGetNextAttribute(con->request))
   {
@@ -1602,7 +1611,7 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
 	  }
 	  else if (!strcmp(name, "media"))
 	  {
-	    if ((value_tag != IPP_TAG_NAME && value_tag != IPP_TAG_NAMELANG && value_tag != IPP_TAG_KEYWORD) || count != 1 || !_ppdCacheGetPageSize(printer->pc, con->request, NULL, &exact))
+	    if ((value_tag != IPP_TAG_NAME && value_tag != IPP_TAG_NAMELANG && value_tag != IPP_TAG_KEYWORD) || count != 1 || !pagesize)
 	    {
 	      send_ipp_status(con, IPP_STATUS_OK_IGNORED_OR_SUBSTITUTED, _("Unsupported '%s' value."), name);
 	      job_attr = ippCopyAttribute(con->response, attr, /*quickcopy*/0);
@@ -1622,7 +1631,7 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
 	  }
 	  else if ((!strcmp(name, "media-col") && ippFindAttribute(job_attrs, "media", IPP_TAG_ZERO)))
 	  {
-	    if (value_tag != IPP_TAG_BEGIN_COLLECTION || count != 1 || !_ppdCacheGetPageSize(printer->pc, con->request, NULL, &exact))
+	    if (value_tag != IPP_TAG_BEGIN_COLLECTION || count != 1 || !pagesize)
 	    {
 	      send_ipp_status(con, IPP_STATUS_OK_IGNORED_OR_SUBSTITUTED, _("Unsupported '%s' value."), name);
 	      job_attr = ippCopyAttribute(con->response, attr, /*quickcopy*/0);
