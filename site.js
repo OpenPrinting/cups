@@ -2,7 +2,7 @@
 
 const menu = document.querySelector('#menu');
 const links = document.querySelector('#links');
-const mobile = matchMedia('(max-width: 65rem)');
+const mobile = matchMedia('(max-width: 69rem)');
 
 function toggleMenu(open) {
   menu.hidden = !mobile.matches;
@@ -76,7 +76,8 @@ search.onclick = async () => {
   if (documents) return;
   feedback.textContent = 'Loading documentation…';
   try {
-    const response = await fetch(dialog.dataset.index);
+    const response = await fetch(dialog.dataset.index).catch(() =>
+      fetch(dialog.dataset.index, {mode: "same-origin", cache: "only-if-cached"}));
     if (!response.ok) throw Error();
     documents = (await response.json()).map(({title, url, text}) =>
       ({title, url, words: (title + ' ' + text).toLowerCase()}));

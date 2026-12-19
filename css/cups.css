@@ -51,7 +51,7 @@ nav a, footer a, .brand { display: inline-flex; align-items: center; min-height:
 nav a:hover, footer a:hover, #links [aria-current] { color: var(--accent); text-decoration: underline }
 button, input, select, textarea, .btn, .versions a {
   font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
-  border-radius: .65rem; min-height: 44px; min-width: 44px; padding: .55rem .9rem; max-width: 100%;
+  border-radius: .69rem; min-height: 44px; min-width: 44px; padding: .55rem .9rem; max-width: 100%;
 }
 button, .btn { cursor: pointer; font-size: .95rem; font-weight: 600 }
 .btn { display: inline-block; text-decoration: none; margin: .35rem .35rem .35rem 0; padding: .8rem 1.2rem }
@@ -80,7 +80,7 @@ kbd { color: var(--muted); margin-left: .6rem }
   .cards > *:hover { transform: translateY(-3px) }
 }
 #DOCUMENTATION .col-md-12 { grid-column: 1 / -1 }
-#DOCUMENTATION .col:not(.col-md-12) { padding: .65rem 1rem }
+#DOCUMENTATION .col:not(.col-md-12) { padding: .69rem 1rem }
 #DOCUMENTATION .col a { display: flex; align-items: center }
 .col-section, .col-md-9 { max-width: 82ch }
 .manual { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--gap) }
@@ -101,7 +101,7 @@ dialog::backdrop { background: #07152a88; backdrop-filter: blur(5px) }
 dialog .bar, dialog input { width: 100% }
 #results a { display: block; padding: .8rem; border-top: 1px solid var(--line) }
 #results a:hover, #results a:focus { background: var(--wash) }
-@media (max-width: 65rem) {
+@media (max-width: 69rem) {
   .bar { gap: .5rem }
   #links { order: 4; width: 100%; flex-direction: column; align-items: stretch; gap: 0; max-height: 65dvh; overflow: auto }
   #menu { margin-left: auto }

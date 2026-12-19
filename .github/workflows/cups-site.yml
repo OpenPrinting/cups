@@ -36,6 +36,11 @@ jobs:
           name: cups-preview
           path: _site/
           retention-days: 14
+      - name: Exercise the built site in Chromium
+        run: |
+          python3 -m pip install playwright==1.51.0
+          python3 -m playwright install --with-deps chromium
+          python3 _tools/smoke.py
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name == 'push'
         with:
