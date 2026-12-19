@@ -10,9 +10,9 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Prepare generated HTML in the temporary checkout
@@ -30,7 +30,7 @@ jobs:
           assert any(d['url'] == '/cups/doc/man-lp.html' for d in docs)
           assert any(d['url'] == '/cups/cups-local/lp.html' for d in docs)
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: github.event_name == 'pull_request'
         with:
           name: cups-preview
@@ -41,6 +41,12 @@ jobs:
           python3 -m pip install playwright==1.51.0
           python3 -m playwright install --with-deps chromium
           python3 _tools/smoke.py
+      - uses: actions/upload-artifact@v6
+        if: github.event_name == 'pull_request' && always()
+        with:
+          name: cups-screenshots
+          path: screenshots/
+          retention-days: 14
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name == 'push'
         with:
@@ -48,7 +54,7 @@ jobs:
   deploy:
     if: github.event_name == 'push' && github.repository == 'OpenPrinting/cups'
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       pages: write
       id-token: write

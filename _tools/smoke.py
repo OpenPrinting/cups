@@ -19,6 +19,9 @@ def check(page, base):
                      'doc/admin.html', 'cups-local/lp.html'):
             response = page.goto(base + path)
             assert response.ok, path
+            if width in (390, 1440) and path in ("", "doc/admin.html", "downloads.html"):
+                name = Path(path).stem or "overview"
+                page.screenshot(path=f"screenshots/{name}-{width}.png")
             assert page.locator('main h1').count() == 1, path
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width, path)
         if width < 1000:
@@ -29,6 +32,7 @@ def check(page, base):
         page.keyboard.press('Control+k')
         page.fill('#query', 'lpstat')
         page.wait_for_selector('#results a')
+        page.screenshot(path=f"screenshots/search-{width}.png")
         page.keyboard.press('ArrowDown')
         assert page.evaluate('document.activeElement.closest("#results") !== null')
         page.keyboard.press('Escape')
