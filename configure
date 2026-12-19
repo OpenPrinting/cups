@@ -613,7 +613,7 @@ PACKAGE_TARNAME='cups'
 PACKAGE_VERSION='2.4.21'
 PACKAGE_STRING='CUPS 2.4.21'
 PACKAGE_BUGREPORT='https://github.com/openprinting/cups/issues'
-PACKAGE_URL='https://openprinting.github.io/cups'
+PACKAGE_URL='https://openprinting.org/cups'
 
 # Factoring default headers for most tests.
 ac_includes_default="\
@@ -1689,7 +1689,7 @@ Use these variables to override the choices made by `configure' or to help
 it to find libraries and programs with nonstandard names/locations.
 
 Report bugs to <https://github.com/openprinting/cups/issues>.
-CUPS home page: <https://openprinting.github.io/cups>.
+CUPS home page: <https://openprinting.org/cups>.
 _ACEOF
 ac_status=$?
 fi
@@ -12893,7 +12893,7 @@ Configuration headers:
 $config_headers
 
 Report bugs to <https://github.com/openprinting/cups/issues>.
-CUPS home page: <https://openprinting.github.io/cups>."
+CUPS home page: <https://openprinting.org/cups>."
 
 _ACEOF
 ac_cs_config=`printf "%s\n" "$ac_configure_args" | sed "$ac_safe_unquote"`
