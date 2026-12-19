@@ -1970,6 +1970,13 @@ get_addr_and_mask(const char *value,	/* I - String from config file */
 	     ptr2;
 	     ptr2 = strchr(ptr2 + 1, ':'), j ++);
 
+       /*
+        * A trailing IPv4 dotted quad (::ffff:a.b.c.d) fills two words...
+        */
+
+        if ((ptr2 = strpbrk(ptr + 2, ".]")) != NULL && *ptr2 == '.')
+          j ++;
+
         i = 6 - j;
 	ptr += 2;
       }
