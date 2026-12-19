@@ -416,7 +416,7 @@ main(int  argc,				// I - Number of command-line arguments
   ipp_file_t	*file;			// IPP data file
   _ippdata_t	data;			// IPP buffer
   ipp_uchar_t	buffer[8192];		// Write buffer data
-  ipp_t		*cols[2],		// Collections
+  ipp_t		*cols[3],		// Collections
 		*size;			// media-size collection
   ipp_t		*request;		// Request
   ipp_attribute_t *media_col,		// media-col attribute
@@ -728,6 +728,39 @@ main(int  argc,				// I - Number of command-line arguments
     else
     {
       testEnd(true);
+    }
+
+    ippDelete(request);
+
+    // Test repeated hierarchical finds, including a collection value that does
+    // not have the member attribute...
+    request = ippNew();
+    for (i = 0; i < 3; i ++)
+    {
+      cols[i] = ippNew();
+      ippAddInteger(cols[i], IPP_TAG_ZERO, IPP_TAG_INTEGER, i == 0 ? "other" : "member", i);
+    }
+    ippAddCollections(request, IPP_TAG_JOB, "test-col", 3, (const ipp_t **)cols);
+    for (i = 0; i < 3; i ++)
+      ippDelete(cols[i]);
+
+    for (i = 0; i < 2; i ++)
+    {
+      int count = 0;			// Number of member attributes
+
+      testBegin("ippFindNextAttribute(test-col/member) pass %d", (int)i + 1);
+      for (attr = ippFindAttribute(request, "test-col/member", IPP_TAG_INTEGER); attr; attr = ippFindNextAttribute(request, "test-col/member", IPP_TAG_INTEGER))
+        count ++;
+
+      if (count != 2)
+      {
+        testEndMessage(false, "got %d attributes, expected 2", count);
+        status = 1;
+      }
+      else
+      {
+        testEnd(true);
+      }
     }
 
     ippDelete(request);
