@@ -12,6 +12,7 @@ v2.4.22 - YYYY-MM-DD
   locales to lose access to printers (Issue #1884)
 - Fixed parsing of the userinfo section of URIs.
 - Fixed `ippFindNextAttribute` with collections.
+- Fixed `ipptool` XML output with incorrect UTF-8 data from printer.
 
 
 v2.4.21 - 2026-12-08
