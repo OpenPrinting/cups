@@ -3475,8 +3475,10 @@ ippSetStringfv(ipp_t           *ipp,	// I  - IPP message
 // to name (`IPP_TAG_NAME`) or nameWithLanguage (`IPP_TAG_NAMELANG`) values,
 // name (`IPP_TAG_NAME`) values can be promoted to nameWithLanguage
 // (`IPP_TAG_NAMELANG`) values, text (`IPP_TAG_TEXT`) values can be promoted to
-// textWithLanguage (`IPP_TAG_TEXTLANG`) values, and all values can be demoted
-// to the various out-of-band value tags such as no-value (`IPP_TAG_NOVALUE`).
+// textWithLanguage (`IPP_TAG_TEXTLANG`) values, name and text values can be
+// converted to each other (with or without language), and all values can be
+// demoted to the various out-of-band value tags such as no-value
+// (`IPP_TAG_NOVALUE`).
 // All other changes will be rejected.
 //
 // Promoting a string attribute to nameWithLanguage or textWithLanguage adds the
@@ -3542,14 +3544,28 @@ ippSetValueTag(
         break;
 
     case IPP_TAG_NAME :
-        if (temp_tag != IPP_TAG_KEYWORD)
+        if (temp_tag != IPP_TAG_KEYWORD && temp_tag != IPP_TAG_TEXT)
           return (0);
 
         (*attr)->value_tag = (ipp_tag_t)(IPP_TAG_NAME | ((*attr)->value_tag & IPP_TAG_CUPS_CONST));
         break;
 
+    case IPP_TAG_TEXT :
+        if (temp_tag != IPP_TAG_NAME)
+          return (0);
+
+        (*attr)->value_tag = (ipp_tag_t)(IPP_TAG_TEXT | ((*attr)->value_tag & IPP_TAG_CUPS_CONST));
+        break;
+
     case IPP_TAG_NAMELANG :
     case IPP_TAG_TEXTLANG :
+        if ((value_tag == IPP_TAG_NAMELANG && temp_tag == IPP_TAG_TEXTLANG) || (value_tag == IPP_TAG_TEXTLANG && temp_tag == IPP_TAG_NAMELANG))
+        {
+          // Already have a language, just change the value tag...
+          (*attr)->value_tag = (ipp_tag_t)(value_tag | ((*attr)->value_tag & IPP_TAG_CUPS_CONST));
+          break;
+        }
+
         if (value_tag == IPP_TAG_NAMELANG && (temp_tag != IPP_TAG_NAME && temp_tag != IPP_TAG_KEYWORD))
           return (0);
 
