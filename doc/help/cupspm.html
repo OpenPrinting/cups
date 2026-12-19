@@ -8,7 +8,7 @@
 <meta name="generator" content="codedoc v3.8">
 <meta name="author" content="Michael R Sweet">
 <meta name="language" content="en-US">
-<meta name="copyright" content="Copyright © 2020-2025 by OpenPrinting. All Rights Reserved.">
+<meta name="copyright" content="Copyright © 2020-2026 by OpenPrinting. All Rights Reserved.">
 <meta name="version" content="2.5.0">
 <style type="text/css"><!--
 body {
@@ -272,7 +272,7 @@ span.string {
 <div class="header">
 <h1 class="title">CUPS Programming Manual</h1>
 <p>Michael R Sweet</p>
-<p>Copyright © 2020-2025 by OpenPrinting. All Rights Reserved.</p>
+<p>Copyright © 2020-2026 by OpenPrinting. All Rights Reserved.</p>
 </div>
 <div class="contents">
 <h2 class="title">Contents</h2>
@@ -1004,7 +1004,7 @@ span.string {
 <p>Similarly, printer and job management applications can use standard query operations to obtain the status information in a common, generic form and use standard management operations to control the state of those printers and jobs.</p>
 <blockquote>
 <p><strong>Note:</strong></p>
-<p>CUPS printer drivers necessarily depend on specific file formats and certain implementation details of the CUPS software. Please consult the Postscript and raster printer driver developer documentation on the <a href="https://openprinting.github.io/cups">OpenPrinting CUPS website</a> for more information.</p>
+<p>CUPS printer drivers necessarily depend on specific file formats and certain implementation details of the CUPS software. Please consult the Postscript and raster printer driver developer documentation on the <a href="https://openprinting.org/cups">OpenPrinting CUPS website</a> for more information.</p>
 </blockquote>
 <h3 class="title" id="terms-used-in-this-document">Terms Used in This Document</h3>
 <p>A <em>Destination</em> is a printer or print queue that accepts print jobs. A <em>Print Job</em> is a collection of one or more documents that are processed by a destination using options supplied when creating the job. A <em>Document</em> is a file (JPEG image, PDF file, etc.) suitable for printing. An <em>Option</em> controls some aspect of printing, such as the media used. <em>Media</em> is the sheets or roll that is printed on. An <em>Attribute</em> is an option encoded for an Internet Printing Protocol (IPP) request.</p>
@@ -7035,8 +7035,6 @@ returned or <code>0</code> on error or end-of-page.<br>
 <br>
 </p><blockquote>
 Note: Reading of partial lines is not supported.</blockquote>
-
-</p>
 <h3 class="function"><span class="info">&#160;DEPRECATED&#160;</span><a id="cupsRasterWriteHeader">cupsRasterWriteHeader</a></h3>
 <p class="description">Write a raster page header from a version 1 page
                             header structure.</p>
@@ -7093,13 +7091,11 @@ Note: Reading of partial lines is not supported.</blockquote>
 buffer pointed by &quot;p&quot; and the length specified by &quot;len&quot; must be at least the
 line length from the <code>cupsBytesPerLine</code> member of the current page header.
 As many whole lines as will fit in &quot;len&quot; bytes are written up to the number
-of lines remaining on the page.  The actual number of bytes for those lines is
-returned or <code>0</code> on error or end-of-page.<br>
+of lines remaining on the page.  The actual number of bytes for those lines
+is returned or <code>0</code> on error or end-of-page.<br>
 <br>
 </p><blockquote>
 Note: Writing of partial lines is not supported.</blockquote>
-
-</p>
 <h3 class="function"><span class="info">&#160;CUPS 1.4&#160;</span><a id="cupsReadResponseData">cupsReadResponseData</a></h3>
 <p class="description">Read additional data after the IPP response.</p>
 <p class="code">
@@ -8297,7 +8293,11 @@ specifies an integer variable that can be set to a non-zero value to cancel
 the connection process.<br>
 <br>
 The &quot;require_ca&quot; argument specifies whether to verify that the service
-connection is using a CA-signed X.509 certificate.
+connection is using a CA-signed X.509 certificate.<br>
+<br>
+Note: When the &quot;uri&quot; uses the &quot;http&quot; or &quot;ipp&quot; schemes and &quot;require_ca&quot; is
+<code>true</code>, this function will return <code>NULL</code> since those schemes do not negotiate
+a secure connection or provide an X.509 certificate for verification.
 
 </p>
 <h3 class="function"><a id="httpCopyPeerCredentials">httpCopyPeerCredentials</a></h3>
