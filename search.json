@@ -1,0 +1,14 @@
+---
+layout: null
+---
+[
+{% assign docs = site.pages | where: "layout", "doc" %}
+{% for item in docs %}
+  {% assign series = item.series | default: "2.x" %}
+  {
+    "title": {{ item.title | append: " · " | append: series | jsonify }},
+    "url": {{ item.url | relative_url | jsonify }},
+    "text": {{ item.content | strip_html | normalize_whitespace | jsonify }}
+  }{% unless forloop.last %},{% endunless %}
+{% endfor %}
+]

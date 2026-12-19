@@ -1,0 +1,55 @@
+name: CUPS public website
+on:
+  pull_request:
+    branches: [gh-pages]
+  push:
+    branches: [gh-pages]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare generated HTML in the temporary checkout
+        run: python3 _tools/prepare.py .
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+      - name: Check the documentation index
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          docs = json.loads(Path('_site/search.json').read_text())
+          assert any(d['url'] == '/cups/doc/man-lp.html' for d in docs)
+          assert any(d['url'] == '/cups/cups-local/lp.html' for d in docs)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: cups-preview
+          path: _site/
+          retention-days: 14
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push'
+        with:
+          path: _site
+  deploy:
+    if: github.event_name == 'push' && github.repository == 'OpenPrinting/cups'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: publish
