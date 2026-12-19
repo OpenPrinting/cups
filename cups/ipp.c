@@ -2012,7 +2012,11 @@ ippFindNextAttribute(ipp_t      *ipp,	/* I - IPP message */
 
         ipp->curindex ++;
         if (ipp->curindex < ipp->current->num_values && ipp->current->values[ipp->curindex].collection)
+        {
+          // Restart the search in the next collection value...
           ipp->current->values[ipp->curindex].collection->current = NULL;
+          ipp->current->values[ipp->curindex].collection->atend   = 0;
+        }
       }
 
       ipp->prev     = ipp->current;
@@ -2068,7 +2072,7 @@ ippFindNextAttribute(ipp_t      *ipp,	/* I - IPP message */
         {
 	  if ((childattr = ippFindAttribute(attr->values[i].collection, child, type)) != NULL)
 	  {
-	    attr->values[0].collection->curindex = i;
+	    ipp->curindex = i;
 	    return (childattr);
 	  }
         }
