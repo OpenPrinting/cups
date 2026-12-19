@@ -284,7 +284,7 @@
 }
 {
 	# The name of the test...
-	NAME "Create Job with PageSize and media on Test1 (Issue #1878)"
+	NAME "Create Job with PageSize and media on Test1"
 
 	# The operation to use
 	OPERATION create-job
