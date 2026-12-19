@@ -1,0 +1,5 @@
+<nav class="versions" aria-label="Documentation version">
+  <strong>Documentation</strong>
+  <a href="{{ '/documentation.html' | relative_url }}"{% unless include.next %} aria-current="true"{% endunless %}>2.x · Stable</a>
+  <a href="{{ '/cups3.html' | relative_url }}#DOCUMENTATION"{% if include.next %} aria-current="true"{% endif %}>3.0 · Development</a>
+</nav>

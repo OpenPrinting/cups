@@ -1,6 +1,6 @@
 ---
 title: OpenPrinting CUPS v3
-layout: default3
+layout: default
 ---
     <div class="container-fluid">
       <div class="row">
@@ -15,13 +15,13 @@ layout: default3
               &middot;
               <a href="#DOCUMENTATION">Documentation</a>
             </span>
-            <a class="btn btn-primary btn-large" href="https://github.com/OpenPrinting/libcups/releases"><i class="bi bi-download"></i> libcups<img src="https://img.shields.io/github/v/release/OpenPrinting/libcups?style=for-the-badge&label=%20&labelColor=%2377777700&color=%2377777700"></a>
-            <a class="btn btn-secondary btn-large" href="https://github.com/OpenPrinting/cups-local/releases"><i class="bi bi-download"></i> cups-local<!--<img src="https://img.shields.io/github/v/release/OpenPrinting/cups-local?style=for-the-badge&label=%20&labelColor=%2377777700&color=%2377777700">--></a>
-            <a class="btn btn-secondary btn-large" href="https://github.com/OpenPrinting/cups-sharing/releases"><i class="bi bi-download"></i> cups-sharing<!--<img src="https://img.shields.io/github/v/release/OpenPrinting/cups-sharing?style=for-the-badge&label=%20&labelColor=%2377777700&color=%2377777700">--></a>
+            <a class="btn btn-primary btn-large" href="https://github.com/OpenPrinting/libcups/releases">libcups</a>
+            <a class="btn btn-secondary btn-large" href="https://github.com/OpenPrinting/cups-local/releases">cups-local</a>
+            <a class="btn btn-secondary btn-large" href="https://github.com/OpenPrinting/cups-sharing/releases">cups-sharing</a>
           </p>
         </div>
         <div class="col col-md-3">
-          <img class="logo-mascot">
+          <img src="images/cups-mascot.svg" width="200" alt="">
         </div>
       </div>
     </div>
@@ -31,7 +31,7 @@ layout: default3
           <h2>Introduction</h2>
           <p>CUPS v3 supports printing to:</p>
           <ul>
-            <li><a href="https://support.apple.com/en-us/HT201311" target="_blank">AirPrint™</a> and <a href="https://www.pwg.org/ipp/everywhere.html" blank="_blank">IPP Everywhere™</a> printers, and</li>
+            <li><a href="https://support.apple.com/en-us/HT201311" target="_blank">AirPrint™</a> and <a href="https://www.pwg.org/ipp/everywhere.html" target="_blank">IPP Everywhere™</a> printers, and</li>
             <li>Network and local (USB) printers with Printer Applications.</li>
           </ul>
           <p>CUPS v3 provides the System V ("lp") and Berkeley ("lpr") command-line interfaces, a C API, and local and network sharing servers.</p>
@@ -50,15 +50,16 @@ layout: default3
     <div class="container-fluid" id="DOCUMENTATION">
       <div class="row py-3">
         <div class="col col-md-12 col-section">
-          <h1>User Documentation</h1>
+          {% include version.html next=true %}
+          <h2>User Documentation</h2>
         </div>
         <div class="col col-md-12">
           <ul>
 	    <li>cancel(1) - cancel jobs: <a href="cups-local/cancel.html">HTML</a></li>
 	    <li>client.conf(5) - client configuration file for cups: <a href="libcups/client.conf.html">HTML</a></li>
 	    <li>cups(1) - a standards-based, open source printing system: <a href="cups-local/cups.html">HTML</a></li>
-	    <li>cupsaccept/cupsreject(8) - accept/reject jobs sent to a destination: <a href="cups-local/cupsaccept/cupsreject.html">HTML</a></li>
-	    <li>cupsdisable, cupsenable(8) - stop/start printers and classes: <a href="cups-local/cupsdisable, cupsenable.html">HTML</a></li>
+	    <li>cupsaccept/cupsreject(8) - accept/reject jobs sent to a destination: <a href="cups-local/cupsaccept.html">HTML</a></li>
+	    <li>cupsdisable, cupsenable(8) - stop/start printers and classes: <a href="cups-local/cupsenable.html">HTML</a></li>
 	    <li>cups-oauth(1) - Interact with an OAuth/OpenID Authorization Server: <a href="libcups/cups-oauth.html">HTML</a></li>
 	    <li>cups-x509(1) - Manage X.509 Certificates and Certificate Requests: <a href="libcups/cups-x509.html">HTML</a></li>
 	    <li>ippeveprinter(1) - An IPP Everywhere Printer Application for CUPS: <a href="libcups/ippeveprinter.html">HTML</a></li>
@@ -78,7 +79,7 @@ layout: default3
 	  </ul>
         </div>
         <div class="col col-md-12 col-section">
-          <h1>Developer Documentation</h1>
+          <h2>Developer Documentation</h2>
         </div>
         <div class="col col-md-12">
 	  <ul>

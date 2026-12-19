@@ -1,0 +1,24 @@
+<header>
+  <div class="bar">
+    <a class="brand" href="{{ '/' | relative_url }}"><img src="{{ '/images/cups.png' | relative_url }}" width="38" height="38" alt="">CUPS</a>
+    <button id="menu" hidden aria-controls="links" aria-expanded="false">Menu</button>
+    <nav id="links" aria-label="Main">
+      {% assign sections = "Overview Documentation Downloads Projects Contributing Security" | split: " " %}
+      {% for section in sections %}
+        {% assign path = section | downcase | replace: 'overview', 'index' | append: '.html' %}
+        <a href="{{ path | relative_url }}"{% if page.name == path %} aria-current="page"{% endif %}>{{ section }}</a>
+      {% endfor %}
+      <a href="https://github.com/OpenPrinting/cups">GitHub ↗</a>
+    </nav>
+    <button id="search" hidden aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">Search <kbd>Ctrl K</kbd></button>
+  </div>
+</header>
+<dialog aria-labelledby="label" data-index="{{ '/search.json' | relative_url }}">
+  <div class="bar">
+    <label id="label" for="query">Search documentation</label>
+    <button id="close">Close</button>
+  </div>
+  <input id="query" type="search" autofocus placeholder="Try lpstat or printer sharing">
+  <p role="status"></p>
+  <div id="results"></div>
+</dialog>

@@ -1,141 +1,125 @@
-/*
- * CUPS stylesheet in addition to bootstrap CSS...
- */
-
-/* Basic site appearance */
-body {
-  font-size: 20px;
-  line-height: 25px;
-  margin: 0px;
+/* Compare these tokens with OpenPrinting when updating the palette.
+   Adjust both schemes together and check text, focus and hover contrast. */
+:root {
+  color-scheme: light dark;
+  --paper: #f7f9fc;
+  --surface: #fff;
+  --ink: #11233d;
+  --muted: #475b76;
+  --accent: #124fc1;
+  --line: #ccd8e8;
+  --wash: #e4efff;
+  --radius: 1rem;
+  --gap: clamp(1rem, 3vw, 2rem);
 }
-
-pre {
-  background: rgba(127,127,127,0.25);
-  border-left: dotted 2px rgb(127,127,127);
-  padding: 0.5em 2em;
-}
-
-/* Colors */
-.btn-auto {
-  background: rgba(159,159,159,0.5);
-  color: black;
-}
-.btn-auto:hover {
-  background: rgba(159,159,159,0.6);
-  color: black;
-}
-
-/* Logos */
-img.logo {
-  content: url(../images/cups.png);
-  height: 32px;
-  width: 32px;
-}
-
-img.logo-full {
-  content: url(../images/cups-full.png);
-  height: 128px;
-  width: 424px;
-}
-
-img.logo-full-32 {
-  content: url(../images/cups-full.png);
-  height: 32px;
-  width: 106px;
-}
-
-img.logo-mascot {
-  content: url(../images/cups-mascot.svg);
-  width: 100%;
-}
-
-/* Layout */
-/*body > .container-fluid:first-of-type {
-  padding-top: 52px;
-}
-body > .container-fluid:last-of-type {
-  padding-bottom: 92px;
-}*/
-body > .container-fluid:nth-of-type(odd) {
-  background: rgba(0,123,255,0.1);
-}
-body > .container-fluid:first-of-type .col {
-  font-size: 125%;
-  line-height: 1.4;
-  padding: 30px 50px;
-}
-.col {
-  padding: 5px 50px;
-}
-.col-section {
-  padding: 30px 50px;
-}
-
-
-table {
-  margin-bottom: 1em;
-}
-
-table td, table th {
-  padding: 2px 10px;
-}
-
-table th {
-  border-bottom: solid 1px black;
-}
-
-table td {
-  border-bottom: solid 1px gray;
-}
-
-table tr:nth-child(even) {
-  background: rgba(127,127,127,0.25);
-}
-
-table.plain tr:nth-child(even) {
-  background: inherit;
-}
-table.plain td, table.plain th {
-  border-bottom: none;
-}
-
-/* Dark mode overrides */
 @media (prefers-color-scheme: dark) {
-  body {
-    background: black;
-    color: #eee;
-  }
-  pre {
-    color: #eee;
-  }
-  .container-fluid:nth-of-type(odd) {
-    background: rgba(0,123,255,0.3);
-  }
-  .btn-auto {
-    background: rgba(255,255,255,0.6);
-    border: solid 1px #cccccc;
-    color: black;
-  }
-  .btn-auto:hover {
-    background: rgba(255,255,255,0.5);
-    border: solid 1px #cccccc;
-    color: black;
-  }
-  img.logo-mascot {
-    content: url(../images/cups-mascot-dark.svg);
+  :root {
+    --paper: #0c1421;
+    --surface: #142137;
+    --ink: #eff5ff;
+    --muted: #bdcbe2;
+    --accent: #99c2ff;
+    --line: #374d6e;
+    --wash: #1c3356;
   }
 }
-
-
-/* Print overrides */
+* { box-sizing: border-box; scroll-margin-top: 6rem }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.65 system-ui, sans-serif; overflow-wrap: anywhere }
+main, .bar { width: min(1160px, 92%); margin: auto }
+main { min-height: 72vh; padding-bottom: 4rem }
+h1, h2, h3 { line-height: 1.18; letter-spacing: -.035em; margin: 1em 0 .5em }
+h1 { font-size: clamp(2rem, 5vw, 3.6rem) }
+h2 { font-size: clamp(1.45rem, 3vw, 2rem) }
+p, ul, ol { max-width: 76ch }
+img, svg, video { max-width: 100%; height: auto }
+a { color: var(--accent); text-underline-offset: .21em }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+.skip { position: fixed; top: -10rem; z-index: 5; background: var(--surface); padding: 1rem }
+.skip:focus { top: 1rem }
+header { position: sticky; top: 0; z-index: 3; background: var(--surface); border-bottom: 1px solid var(--line) }
+@supports (backdrop-filter: blur(16px)) {
+  header { background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(16px) }
+}
+.bar, #links, .trail, .versions, .brand { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem }
+.bar { min-height: 76px; justify-content: space-between }
+.brand { font-size: 1.35rem; font-weight: 800; letter-spacing: -.04em }
+#links, .trail, footer, .versions { font-size: .925rem; color: var(--muted) }
+#links { gap: clamp(.8rem, 1.6vw, 1.55rem) }
+.trail, .versions { margin-block: 1rem; gap: .5rem }
+nav a, footer a, .brand { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--ink); text-decoration: none }
+nav a:hover, footer a:hover, #links [aria-current] { color: var(--accent); text-decoration: underline }
+button, input, select, textarea, .btn, .versions a {
+  font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+  border-radius: .69rem; min-height: 44px; min-width: 44px; padding: .55rem .9rem; max-width: 100%;
+}
+button, .btn { cursor: pointer; font-size: .95rem; font-weight: 600 }
+.btn { display: inline-block; text-decoration: none; margin: .35rem .35rem .35rem 0; padding: .8rem 1.2rem }
+.primary, .versions [aria-current] { background: var(--accent); color: var(--surface); border-color: transparent }
+button:hover, .btn:hover { box-shadow: 0 0 0 2px var(--accent) }
+kbd { color: var(--muted); margin-left: .6rem }
+.hero {
+  display: grid; grid-template-columns: 3fr 2fr; gap: var(--gap); align-items: center;
+  background: radial-gradient(circle at 82% 45%, var(--wash) 12%, transparent 50%), var(--surface);
+  padding: clamp(1.35rem, 5vw, 4rem); border: 1px solid var(--line); border-radius: 1.5rem;
+}
+.hero h1 { font-size: clamp(4rem, 9vw, 7.8rem); letter-spacing: -.075em; margin: .08em 0 }
+.hero p { font-size: clamp(1rem, 2vw, 1.23rem); color: var(--muted); margin: .5rem 0 1.6rem }
+.hero img { display: block; width: min(100%, 310px); margin: auto }
+.tag, .cards small { display: block; color: var(--accent); font-size: .79rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 750; margin-bottom: .5rem }
+.cards, #DOCUMENTATION .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 1rem }
+.cards > *, #DOCUMENTATION .col:not(.col-md-12), article {
+  min-width: 0; padding: 1.35rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.cards > a { font-size: 1.1rem; color: var(--ink); text-decoration: none; font-weight: 700 }
+.cards h2 { margin-top: 0; font-size: 1.35rem }
+.cards a, #DOCUMENTATION .col a { display: block; min-height: 44px }
+.cards > *:hover { border-color: var(--accent); box-shadow: 0 8px 24px #2864c014 }
+@media (prefers-reduced-motion: no-preference) {
+  .cards > * { transition: transform .16s }
+  .cards > *:hover { transform: translateY(-3px) }
+}
+#DOCUMENTATION .col-md-12 { grid-column: 1 / -1 }
+#DOCUMENTATION .col:not(.col-md-12) { padding: .69rem 1rem }
+#DOCUMENTATION .col a { display: flex; align-items: center }
+.col-section, .col-md-9 { max-width: 82ch }
+.manual { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--gap) }
+aside { position: sticky; top: 6rem; align-self: start; max-height: calc(100vh - 7rem); overflow: auto; padding: .4rem }
+aside a { display: flex; min-height: 44px; align-items: center; font-size: .94rem }
+article { padding: var(--gap); overflow-x: auto }
+article h1 { margin-top: 0; font-size: clamp(1.8rem, 4vw, 2.6rem) }
+article h2 { border-top: 1px solid var(--line); padding-top: 1rem }
+pre, code, tt { font: .93em/1.6 ui-monospace, monospace }
+pre { background: #101d33; color: #edf6ff; padding: 1rem; border-radius: .75rem; overflow: auto; max-width: 100% }
+.copy { display: block; margin: .5rem 0 -.25rem auto }
+table { display: block; overflow: auto; border-collapse: collapse; max-width: 100% }
+th, td { text-align: left; padding: .7rem; border: 1px solid var(--line) }
+th { background: var(--wash) }
+footer { background: var(--surface); border-top: 1px solid var(--line); padding-block: 1rem }
+dialog { width: min(92vw, 42rem); max-height: 80dvh; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); padding: var(--gap) }
+dialog::backdrop { background: #07152a88; backdrop-filter: blur(5px) }
+dialog .bar, dialog input { width: 100% }
+#results a { display: block; padding: .8rem; border-top: 1px solid var(--line) }
+#results a:hover, #results a:focus { background: var(--wash) }
+@media (max-width: 69rem) {
+  .bar { gap: .5rem }
+  #links { order: 4; width: 100%; flex-direction: column; align-items: stretch; gap: 0; max-height: 65dvh; overflow: auto }
+  #menu { margin-left: auto }
+  kbd { display: none }
+  header:has(#menu[hidden]) { position: static }
+}
+@media (max-width: 48rem) {
+  .hero, .manual { grid-template-columns: minmax(0, 1fr) }
+  .hero img { width: 130px }
+  aside { position: static; max-height: none }
+  .versions strong { width: 100% }
+  article { padding: 1rem }
+  dd { margin-left: 1rem }
+}
 @media print {
-  /* Bootstrap adds URLs after every link, stop doing that... */
-  a[href]:after {
-    content: none !important;
-  }
-
-  /* and don't print any form controls, either */
-  button, input, option, select {
-    display: none !important;
-  }
+  :root { color-scheme: light; --paper: white; --surface: white; --ink: black; --accent: black; --muted: black }
+  header, footer, aside, dialog, .versions, button.copy, .skip { display: none }
+  main, article, .manual, table, pre { display: block; width: 100%; overflow: visible; padding: 0; border: none }
+  pre { white-space: pre-wrap; background: white; color: black }
+  h1, h2, h3 { break-after: avoid }
 }
