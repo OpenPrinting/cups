@@ -284,6 +284,49 @@
 }
 {
 	# The name of the test...
+	NAME "Create Job with PageSize and media on Test1"
+
+	# The operation to use
+	OPERATION create-job
+	RESOURCE /printers/Test1
+
+	# The attributes to send
+	GROUP operation
+	ATTR charset attributes-charset utf-8
+	ATTR language attributes-natural-language en
+	ATTR uri printer-uri $scheme://$hostname:$port/printers/Test1
+	ATTR name requesting-user-name $user
+
+	GROUP job
+	ATTR keyword PageSize Letter
+	ATTR keyword media na_letter_8.5x11in
+
+	# What statuses are OK?
+	STATUS successful-ok
+
+	# What attributes do we expect?
+	EXPECT job-id
+}
+{
+	# The name of the test...
+	NAME "Cancel Created Job"
+
+	# The operation to use
+	OPERATION cancel-job
+	RESOURCE /jobs
+
+	# The attributes to send
+	GROUP operation
+	ATTR charset attributes-charset utf-8
+	ATTR language attributes-natural-language en
+	ATTR uri job-uri $scheme://$hostname:$port/jobs/$job-id
+	ATTR name requesting-user-name $user
+
+	# What statuses are OK?
+	STATUS successful-ok
+}
+{
+	# The name of the test...
 	NAME "Get Job List on Test1"
 
 	# The operation to use
