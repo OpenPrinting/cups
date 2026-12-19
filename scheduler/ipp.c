@@ -8004,7 +8004,16 @@ get_printers(cupsd_client_t *con,	/* I - Client connection */
 
   if (first_printer_name)
   {
-    if ((printer = cupsdFindDest(first_printer_name)) == NULL)
+    cupsd_printer_t	key;		/* Search key */
+
+   /*
+    * PrintersLock is already held, so search the array directly -
+    * cupsdFindDest() would lock and unlock PrintersLock again (Issue #1877)...
+    */
+
+    key.name = (char *)first_printer_name;
+
+    if ((printer = (cupsd_printer_t *)cupsArrayFind(Printers, &key)) == NULL)
       printer = (cupsd_printer_t *)cupsArrayFirst(Printers);
   }
   else
