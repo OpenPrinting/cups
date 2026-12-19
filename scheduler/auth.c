@@ -1047,7 +1047,8 @@ cupsdCheckAuth(unsigned     ip[4],	/* I - Client address */
 	       size_t       name_len,	/* I - Length of hostname */
 	       cups_array_t *masks)	/* I - Masks */
 {
-  int			i;		/* Looping var */
+  int			i,		/* Looping var */
+			ipv4;		/* IPv4 (or IPv4-mapped IPv6) client? */
   cupsd_authmask_t	*mask;		/* Current mask */
   cupsd_netif_t		*iface;		/* Network interface */
   unsigned		netip4;		/* IPv4 network address */
@@ -1067,6 +1068,7 @@ cupsdCheckAuth(unsigned     ip[4],	/* I - Client address */
 	  * Check for a match with a network interface...
 	  */
 
+          ipv4   = !ip[0] && !ip[1] && ip[2] == 0x0000ffff;
           netip4 = htonl(ip[3]);
 
 #ifdef AF_INET6
@@ -1107,16 +1109,18 @@ cupsdCheckAuth(unsigned     ip[4],	/* I - Client address */
               if (iface->address.addr.sa_family == AF_INET)
 	      {
 	       /*
-	        * Check IPv4 address...
+	        * Check IPv4 address; only IPv4 and IPv4-mapped IPv6 clients
+		* can be on an IPv4 subnet...
 		*/
 
-        	if ((netip4 & iface->mask.ipv4.sin_addr.s_addr) ==
+        	if (ipv4 &&
+		    (netip4 & iface->mask.ipv4.sin_addr.s_addr) ==
 	            (iface->address.ipv4.sin_addr.s_addr &
 		     iface->mask.ipv4.sin_addr.s_addr))
 		  return (1);
               }
 #ifdef AF_INET6
-	      else
+	      else if (!ipv4)
 	      {
 	       /*
 	        * Check IPv6 address...
@@ -1150,16 +1154,18 @@ cupsdCheckAuth(unsigned     ip[4],	/* I - Client address */
               if (iface->address.addr.sa_family == AF_INET)
 	      {
 	       /*
-		* Check IPv4 address...
+		* Check IPv4 address; only IPv4 and IPv4-mapped IPv6 clients
+		* can be on an IPv4 subnet...
 		*/
 
-        	if ((netip4 & iface->mask.ipv4.sin_addr.s_addr) ==
+        	if (ipv4 &&
+		    (netip4 & iface->mask.ipv4.sin_addr.s_addr) ==
 	            (iface->address.ipv4.sin_addr.s_addr &
 		     iface->mask.ipv4.sin_addr.s_addr))
 		  return (1);
               }
 #ifdef AF_INET6
-	      else
+	      else if (!ipv4)
 	      {
 	       /*
 		* Check IPv6 address...
@@ -1736,12 +1742,13 @@ cupsdIsAuthorized(cupsd_client_t *con,	/* I - Connection */
   if (con->http->hostaddr->addr.sa_family == AF_INET)
   {
    /*
-    * Copy IPv4 address...
+    * Copy IPv4 address as an IPv4-mapped IPv6 address (::ffff:a.b.c.d) so it
+    * can never be confused with an IPv6 address...
     */
 
     address[0] = 0;
     address[1] = 0;
-    address[2] = 0;
+    address[2] = 0x0000ffff;
     address[3] = ntohl(hostaddr->ipv4.sin_addr.s_addr);
   }
   else
