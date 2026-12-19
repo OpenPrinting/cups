@@ -31,6 +31,12 @@ static cups_array_t	*stringpool = NULL;
  */
 
 static int	compare_sp_items(_cups_sp_item_t *a, _cups_sp_item_t *b, void *data);
+#if !_WIN32
+static void	sp_fork_init(void);
+static void	sp_fork_prepare(void);
+static void	sp_fork_unlock(void);
+#endif // !_WIN32
+static void	sp_lock(void);
 static void	validate_end(char *s, char *end);
 
 
@@ -536,7 +542,7 @@ _cupsStrAlloc(const char *s)		/* I - String */
   * Get the string pool...
   */
 
-  cupsMutexLock(&sp_mutex);
+  sp_lock();
 
   if (!stringpool)
     stringpool = cupsArrayNew((cups_array_func_t)compare_sp_items, NULL);
@@ -653,7 +659,7 @@ _cupsStrFlush(void)
 
   DEBUG_printf("4_cupsStrFlush: %d strings in array", cupsArrayCount(stringpool));
 
-  cupsMutexLock(&sp_mutex);
+  sp_lock();
 
   for (item = (_cups_sp_item_t *)cupsArrayFirst(stringpool);
        item;
@@ -769,7 +775,7 @@ _cupsStrFree(const char *s)		/* I - String to free */
   * See if the string is already in the pool...
   */
 
-  cupsMutexLock(&sp_mutex);
+  sp_lock();
 
   key = (_cups_sp_item_t *)(s - offsetof(_cups_sp_item_t, str));
 
@@ -823,7 +829,7 @@ _cupsStrRetain(const char *s)		/* I - String to retain */
   {
     item = (_cups_sp_item_t *)(s - offsetof(_cups_sp_item_t, str));
 
-    cupsMutexLock(&sp_mutex);
+    sp_lock();
 
 #ifdef DEBUG_GUARDS
     if (item->guard != _CUPS_STR_GUARD)
@@ -999,7 +1005,7 @@ _cupsStrStatistics(size_t *alloc_bytes,	/* O - Allocated bytes */
   * Loop through strings in pool, counting everything up...
   */
 
-  cupsMutexLock(&sp_mutex);
+  sp_lock();
 
   for (count = 0, abytes = 0, tbytes = 0,
            item = (_cups_sp_item_t *)cupsArrayFirst(stringpool);
@@ -1128,6 +1134,64 @@ compare_sp_items(_cups_sp_item_t *a,	/* I - First item */
   (void)data;
 
  return (strcmp(a->str, b->str));
+}
+
+
+#if !_WIN32
+//
+// 'sp_fork_init()' - Register the fork handlers for the string pool.
+//
+
+static void
+sp_fork_init(void)
+{
+  pthread_atfork(sp_fork_prepare, sp_fork_unlock, sp_fork_unlock);
+}
+
+
+//
+// 'sp_fork_prepare()' - Lock the string pool before fork().
+//
+
+static void
+sp_fork_prepare(void)
+{
+  cupsMutexLock(&sp_mutex);
+}
+
+
+//
+// 'sp_fork_unlock()' - Unlock the string pool after fork(), in the parent
+//                      and in the child.
+//
+
+static void
+sp_fork_unlock(void)
+{
+  cupsMutexUnlock(&sp_mutex);
+}
+#endif // !_WIN32
+
+
+//
+// 'sp_lock()' - Lock the string pool.
+//
+// A program that forks while another thread holds the lock would leave
+// the child with a locked pool, so the first call registers fork
+// handlers which keep the lock consistent across fork().
+//
+
+static void
+sp_lock(void)
+{
+#if !_WIN32
+  static pthread_once_t	sp_once = PTHREAD_ONCE_INIT;
+					// One-time fork handler setup
+
+  pthread_once(&sp_once, sp_fork_init);
+#endif // !_WIN32
+
+  cupsMutexLock(&sp_mutex);
 }
 
 

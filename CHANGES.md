@@ -194,6 +194,8 @@ v2.5b1 - YYYY-MM-DD
 - Fixed validation of "job-hold-until" time values (Issue #1708)
 - Fixed saving of empty "marker-message" values to "printers.conf" (Issue #1757)
 - Fixed TLS negotiation when connected using a numeric address (Issue #1874)
+- Fixed a hang in programs which fork while another thread uses the string
+  pool (Issue #1905)
 - Removed hash support for SHA2-512-224 and SHA2-512-256.
 - Removed `mantohtml` script for generating html pages (use
   `https://www.msweet.org/mantohtml/`)
