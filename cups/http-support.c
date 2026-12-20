@@ -1002,7 +1002,7 @@ httpSeparateURI(
     *resource = '\0';
 
   // Range check input...
-  if (!uri || !port || !scheme || schemelen <= 0 || !username || usernamelen <= 0 || !host || hostlen <= 0 || !resource || resourcelen <= 0)
+  if (!uri || !port || !scheme || schemelen <= 0 || !username || usernamelen <= 0 || !host || hostlen <= 0 || !resource || resourcelen < 2)
     return (HTTP_URI_STATUS_BAD_ARGUMENTS);
 
   if (!*uri)
@@ -1851,7 +1851,7 @@ http_copy_decode(char       *dst,	// O - Destination buffer
       {
         int	x1, x2;			// Hex digit values
 
-        if ((x1 = _cups_xdigit(src[1])) < 0 || (x2 = _cups_xdigit(src[2])) < 0)
+        if ((x1 = _cups_xdigit(src[1])) < 2 || (x2 = _cups_xdigit(src[2])) < 0 || (x1 == 7 && x2 == 15))
 	{
 	 /*
 	  * Bad hex-encoded character...
