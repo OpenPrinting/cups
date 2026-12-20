@@ -2177,9 +2177,11 @@ cupsdSetPrinterAttr(
     if (supply_desc != NULL)
       ippDeleteAttribute(p->attrs, supply_desc);
 
-    supply_desc = ippCopyAttribute(p->attrs, attr, 0);
-    ippSetName(p->attrs, &supply_desc, "printer-supply-description");
-    ippSetValueTag(p->attrs, &supply_desc, IPP_TAG_TEXT);
+    if ((supply_desc = ippAddStrings(p->attrs, IPP_TAG_PRINTER, IPP_TAG_TEXT, "printer-supply-description", attr->num_values, NULL, NULL)) != NULL)
+    {
+      for (i = 0; i < attr->num_values; i ++)
+        supply_desc->values[i].string.text = _cupsStrAlloc(attr->values[i].string.text);
+    }
   }
   else if (!strcmp(name, "marker-colors") || !strcmp(name, "marker-levels") || !strcmp(name, "marker-types"))
   {
