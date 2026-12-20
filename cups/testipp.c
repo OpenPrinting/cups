@@ -1332,6 +1332,91 @@ main(int  argc,				// I - Number of command-line arguments
       testEnd(true);
     }
 
+    // Long name values are truncated to IPP_MAX_NAME - 1 bytes, UTF-8 ones at a character boundary...
+    for (i = 0; i < 2; i ++)
+    {
+      const char *label = i ? "UTF-8" : "ASCII";	// Kind of value
+      char	value[IPP_MAX_NAME + 32],	// Long name value
+		expected[IPP_MAX_NAME];	// Expected (truncated) value
+      const char *s;			// Value of the attribute
+
+      if (i == 0)
+      {
+        // IPP_MAX_NAME + 31 ASCII characters...
+        memset(value, 'a', sizeof(value) - 1);
+        value[sizeof(value) - 1] = '\0';
+        memset(expected, 'a', IPP_MAX_NAME - 1);
+        expected[IPP_MAX_NAME - 1] = '\0';
+      }
+      else
+      {
+        // IPP_MAX_NAME - 6 ASCII characters and two emoji (4 bytes each): the limit falls inside the second
+        // emoji, which is dropped as a whole...
+        memset(value, 'a', IPP_MAX_NAME - 6);
+        cupsCopyString(value + IPP_MAX_NAME - 6, "\360\237\230\200\360\237\230\200", sizeof(value) - IPP_MAX_NAME + 6);
+        memset(expected, 'a', IPP_MAX_NAME - 6);
+        cupsCopyString(expected + IPP_MAX_NAME - 6, "\360\237\230\200", sizeof(expected) - IPP_MAX_NAME + 6);
+      }
+
+      testBegin("ippAddStringf(long %s name)", label);
+      if ((attr = ippAddStringf(request, IPP_TAG_OPERATION, IPP_TAG_NAME, "name-attr-4", /*lang*/NULL, "%s", value)) != NULL)
+      {
+        testEnd(true);
+      }
+      else
+      {
+        testEndMessage(false, "Unable to create name attribute");
+        status = 1;
+        break;
+      }
+
+      testBegin("ippValidateAttribute(long %s name)", label);
+      if (ippValidateAttribute(attr))
+      {
+        testEnd(true);
+      }
+      else
+      {
+        testEndMessage(false, "%s", cupsGetErrorString());
+        status = 1;
+      }
+
+      testBegin("ippGetString(long %s name)", label);
+      if ((s = ippGetString(attr, 0, NULL)) != NULL && !strcmp(s, expected))
+      {
+        testEnd(true);
+      }
+      else
+      {
+        testEndMessage(false, "got %d bytes, expected %d", s ? (int)strlen(s) : -1, (int)strlen(expected));
+        status = 1;
+      }
+
+      testBegin("ippSetStringf(long %s name)", label);
+      if (ippSetStringf(request, &attr, 0, "%s", value))
+      {
+        testEnd(true);
+      }
+      else
+      {
+        testEndMessage(false, "%s", cupsGetErrorString());
+        status = 1;
+      }
+
+      testBegin("ippGetString(long %s name after ippSetStringf)", label);
+      if ((s = ippGetString(attr, 0, NULL)) != NULL && !strcmp(s, expected))
+      {
+        testEnd(true);
+      }
+      else
+      {
+        testEndMessage(false, "got %d bytes, expected %d", s ? (int)strlen(s) : -1, (int)strlen(expected));
+        status = 1;
+      }
+
+      ippDeleteAttribute(request, attr);
+    }
+
     ippDelete(request);
 
 #ifdef DEBUG
