@@ -11176,7 +11176,7 @@ set_printer_defaults(
       case IPP_TAG_INTEGER :
       case IPP_TAG_ENUM :
           printer->num_options = cupsAddIntegerOption(name, attr->values[0].integer, printer->num_options, &(printer->options));
-          cupsdLogClient(con, CUPSD_LOG_DEBUG, "Setting %s to %s.", attr->name, value);
+          cupsdLogClient(con, CUPSD_LOG_DEBUG, "Setting %s to %d.", attr->name, attr->values[0].integer);
           break;
 
       case IPP_TAG_RANGE :
