@@ -1722,16 +1722,15 @@ cupsdReadConfiguration(void)
       cupsdWritePrintcap();
 
    /*
-    * Load queued jobs...
+    * Skip jobs and their subscriptions when testing the configuration.
+    * Loading jobs can remove files for printers missing from ServerRoot.
     */
 
-    cupsdLoadAllJobs();
-
-   /*
-    * Load subscriptions...
-    */
-
-    cupsdLoadAllSubscriptions();
+    if (!TestConfigFile)
+    {
+      cupsdLoadAllJobs();
+      cupsdLoadAllSubscriptions();
+    }
 
     cupsdLogMessage(CUPSD_LOG_INFO, "Full reload complete.");
   }
