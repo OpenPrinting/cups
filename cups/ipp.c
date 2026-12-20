@@ -1080,23 +1080,13 @@ ippAddStringfv(ipp_t      *ipp,		// I - IPP message
   if (bytes >= max_bytes)
   {
     // Safely truncate the UTF-8 string...
-    char	*bufmax,		// Buffer at max_bytes
-		*bufptr;		// Pointer into buffer
+    char	*bufptr;		// Pointer into buffer
 
-    bufptr = buffer + strlen(buffer) - 1;
-    bufmax = buffer + max_bytes - 1;
+    // Cut at max_bytes - 1 or, if that splits a UTF-8 sequence, at its start...
+    bufptr = buffer + max_bytes - 1;
 
-    while (bufptr > bufmax)
-    {
-      if (*bufptr & 0x80)
-      {
-        while ((*bufptr & 0xc0) == 0x80 && bufptr > buffer)
-          bufptr --;
-      }
-
-      if (bufptr > buffer)
-        bufptr --;
-    }
+    while ((*bufptr & 0xc0) == 0x80 && bufptr > buffer)
+      bufptr --;
 
     *bufptr = '\0';
   }
@@ -3437,23 +3427,13 @@ ippSetStringfv(ipp_t           *ipp,	// I  - IPP message
   if (bytes >= max_bytes)
   {
     // Safely truncate the UTF-8 string...
-    char	*bufmax,		// Buffer at max_bytes
-		*bufptr;		// Pointer into buffer
+    char	*bufptr;		// Pointer into buffer
 
-    bufptr = buffer + strlen(buffer) - 1;
-    bufmax = buffer + max_bytes - 1;
+    // Cut at max_bytes - 1 or, if that splits a UTF-8 sequence, at its start...
+    bufptr = buffer + max_bytes - 1;
 
-    while (bufptr > bufmax)
-    {
-      if (*bufptr & 0x80)
-      {
-        while ((*bufptr & 0xc0) == 0x80 && bufptr > buffer)
-          bufptr --;
-      }
-
-      if (bufptr > buffer)
-        bufptr --;
-    }
+    while ((*bufptr & 0xc0) == 0x80 && bufptr > buffer)
+      bufptr --;
 
     *bufptr = '\0';
   }

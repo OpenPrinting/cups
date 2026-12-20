@@ -1332,6 +1332,36 @@ main(int  argc,				// I - Number of command-line arguments
       testEnd(true);
     }
 
+    // Oversized UTF-8 values must be truncated at a character boundary...
+    testBegin("ippAddStringf/ippSetStringf(oversized UTF-8 name)");
+    for (i = IPP_MAX_NAME - 6; i < IPP_MAX_NAME; i ++)
+    {
+      char	value[2 * IPP_MAX_NAME];// Long name value
+
+      memset(value, 'a', i);
+      cupsCopyString(value + i, "\360\237\230\200\360\237\230\200", sizeof(value) - i);
+
+      attr = ippAddStringf(request, IPP_TAG_OPERATION, IPP_TAG_NAME, "name-attr-4", /*lang*/NULL, "%s", value);
+      if (!attr || !ippValidateAttribute(attr))
+      {
+        testEndMessage(false, "ippAddStringf with %d leading bytes: %s", (int)i, attr ? cupsGetErrorString() : "Unable to create name attribute");
+        status = 1;
+        break;
+      }
+
+      if (!ippSetStringf(request, &attr, 0, "%s", value) || !ippValidateAttribute(attr))
+      {
+        testEndMessage(false, "ippSetStringf with %d leading bytes: %s", (int)i, cupsGetErrorString());
+        status = 1;
+        break;
+      }
+
+      ippDeleteAttribute(request, attr);
+    }
+
+    if (i >= IPP_MAX_NAME)
+      testEnd(true);
+
     ippDelete(request);
 
 #ifdef DEBUG
