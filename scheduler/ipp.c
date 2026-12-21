@@ -10123,6 +10123,8 @@ send_document(cupsd_client_t  *con,	/* I - Client connection */
         {
 	  // Issue #1456: Hold PIN/passcode print jobs for 15 seconds to allow iOS clients to show generated PIN...
 	  job->hold_until = time(NULL) + 15;
+
+	  ippSetString(job->attrs, &job->reasons, 0, "job-password-wait");
         }
         else
         {
