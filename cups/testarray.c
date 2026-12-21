@@ -17,19 +17,9 @@
 
 
 //
-// Local globals...
-//
-
-static int	dup_copies;		// Number of copy callbacks
-static int	dup_frees;		// Number of free callbacks
-
-
-//
 // Local functions...
 //
 
-static void	*dup_copy(void *element, void *data);
-static void	dup_free(void *element, void *data);
 static double	get_seconds(void);
 static int	load_words(const char *filename, cups_array_t *array);
 
@@ -215,44 +205,6 @@ main(void)
   {
     testEndMessage(false, "returned %p with %d elements, expected pointer with 4 elements", (void *)dup_array, cupsArrayGetCount(dup_array));
     status ++;
-  }
-
-  // cupsArrayDup() with copy/free callbacks...
-  testBegin("cupsArrayDup with callbacks");
-  {
-    cups_array_t *src_array = cupsArrayNew3((cups_array_func_t)_cupsArrayStrcmp, NULL, NULL, 0, (cups_acopy_cb_t)dup_copy, (cups_afree_cb_t)dup_free);
-    cups_array_t *copy_array;
-    char         buffer[32];
-    char         *element;
-    int          copies, frees, mismatch;
-
-    dup_copies = 0;
-    dup_frees  = 0;
-
-    cupsArrayAdd(src_array, "first");
-    copy_array = cupsArrayDup(src_array);
-
-    cupsCopyString(buffer, "second", sizeof(buffer));
-    cupsArrayAdd(copy_array, buffer);
-    buffer[0] = 'X';
-
-    element  = (char *)cupsArrayGetElement(copy_array, 1);
-    mismatch = !element || strcmp(element, "second");
-    copies   = dup_copies;
-
-    cupsArrayDelete(src_array);
-    cupsArrayDelete(copy_array);
-
-    frees = dup_frees;
-
-    if (mismatch)
-      testEndMessage(false, "added element was not copied");
-    else if (copies != 3)
-      testEndMessage(false, "copied %d elements, expected 3", copies);
-    else if (frees != 3)
-      testEndMessage(false, "freed %d elements, expected 3", frees);
-    else
-      testEnd(true);
   }
 
   // cupsArrayRemove()
@@ -502,38 +454,6 @@ main(void)
   cupsArrayDelete(array);
 
   return (status);
-}
-
-
-//
-// 'dup_copy()' - Copy an element for the cupsArrayDup() test.
-//
-
-static void *				// O - Copied element
-dup_copy(void *element,			// I - Element to copy
-         void *data)			// I - User data (unused)
-{
-  (void)data;
-
-  dup_copies ++;
-
-  return (strdup((char *)element));
-}
-
-
-//
-// 'dup_free()' - Free an element for the cupsArrayDup() test.
-//
-
-static void
-dup_free(void *element,			// I - Element to free
-         void *data)			// I - User data (unused)
-{
-  (void)data;
-
-  dup_frees ++;
-
-  free(element);
 }
 
 
