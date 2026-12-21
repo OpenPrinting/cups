@@ -1,7 +1,7 @@
 /*
  * ipptool command for CUPS.
  *
- * Copyright © 2021-2024 by OpenPrinting.
+ * Copyright © 2021-2026 by OpenPrinting.
  * Copyright © 2020 by The Printer Working Group.
  * Copyright © 2007-2021 by Apple Inc.
  * Copyright © 1997-2007 by Easy Software Products.
@@ -3870,7 +3870,7 @@ print_json_attr(
 }
 
 
-/* 
+/*
  * 'print_json_string()' - Print a string in JSON format.
  */
 
@@ -4072,7 +4072,6 @@ print_xml_string(cups_file_t *outfile,	/* I - Test data */
       if ((s[1] & 0xc0) != 0x80)
       {
         cupsFilePutChar(outfile, '?');
-        s ++;
       }
       else
       {
@@ -4089,7 +4088,6 @@ print_xml_string(cups_file_t *outfile,	/* I - Test data */
       if ((s[1] & 0xc0) != 0x80 || (s[2] & 0xc0) != 0x80)
       {
         cupsFilePutChar(outfile, '?');
-        s += 2;
       }
       else
       {
@@ -4108,7 +4106,6 @@ print_xml_string(cups_file_t *outfile,	/* I - Test data */
           (s[3] & 0xc0) != 0x80)
       {
         cupsFilePutChar(outfile, '?');
-        s += 3;
       }
       else
       {

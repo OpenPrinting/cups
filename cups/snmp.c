@@ -244,7 +244,7 @@ _cupsSNMPIsOIDPrefixed(
   DEBUG_printf(("5_cupsSNMPIsOIDPrefixed: Returning %d",
                 i < CUPS_SNMP_MAX_OID));
 
-  return (i < CUPS_SNMP_MAX_OID);
+  return (i < CUPS_SNMP_MAX_OID && prefix[i] < 0);
 }
 
 
@@ -699,6 +699,15 @@ _cupsSNMPWrite(
     errno = E2BIG;
     return (0);
   }
+  else if (i < 2)
+  {
+   /*
+    * Valid OIDs have at least 2 numbers...
+    */
+
+    errno = EINVAL;
+    return (0);
+  }
 
   bytes = asn1_encode_snmp(buffer, sizeof(buffer), &packet);
 
@@ -1122,6 +1131,12 @@ asn1_encode_snmp(unsigned char *buffer,	/* I - Buffer */
 
   namelen = asn1_size_oid(packet->object_name);
 
+  if (namelen == 0)
+  {
+    packet->error = "Bad OID";
+    return (-1);
+  }
+
   switch (packet->object_type)
   {
     case CUPS_ASN1_NULL_VALUE :
@@ -1251,23 +1266,46 @@ asn1_get_integer(
   int	value;				/* Integer value */
 
 
-  if (*buffer >= bufend)
+  if (*buffer >= bufend || length == 0)
     return (0);
 
-  if (length > sizeof(int))
+  if (length > (unsigned)(bufend - *buffer))
   {
-    if (length > (unsigned)(bufend - *buffer))
-      *buffer = bufend;
-    else
-      (*buffer) += length;
-
+    *buffer = bufend;
     return (0);
   }
 
-  for (value = (**buffer & 0x80) ? ~0 : 0;
-       length > 0 && *buffer < bufend;
-       length --, (*buffer) ++)
-    value = ((value & 0xffffff) << 8) | **buffer;
+  switch (length)
+  {
+    default :
+        value = 0;
+        break;
+
+    case 1 :
+        if (**buffer & 0x80)
+          value = **buffer - 0x100;
+	else
+	  value = **buffer;
+        break;
+
+    case 2 :
+        value = ((*buffer)[0] << 8) | (*buffer)[1];
+        if (value & 0x8000)
+          value -= 0x10000;
+        break;
+
+    case 3 :
+        value = ((*buffer)[0] << 16) | ((*buffer)[1] << 8) | (*buffer)[2];
+        if (value & 0x800000)
+          value -= 0x1000000;
+        break;
+
+    case 4 :
+        value = ((*buffer)[0] << 24) | ((*buffer)[1] << 16) | ((*buffer)[2] << 8) | (*buffer)[3];
+        break;
+  }
+
+  (*buffer) += length;
 
   return (value);
 }
@@ -1391,27 +1429,36 @@ asn1_get_packed(
     unsigned char **buffer,		/* IO - Pointer in buffer */
     unsigned char *bufend)		/* I  - End of buffer */
 {
-  int	value;				/* Value */
+  long		value;			/* Value */
+  size_t	bits;			/* Number of bits in value */
 
 
   if (*buffer >= bufend)
     return (0);
 
   value = 0;
+  bits  = 0;
 
   while (*buffer < bufend && (**buffer & 128))
   {
     value = (value << 7) | (**buffer & 127);
     (*buffer) ++;
+    bits += 7;
   }
 
   if (*buffer < bufend)
   {
-    value = (value << 7) | **buffer;
+    if (bits < (sizeof(value) * 8))
+      value = (value << 7) | **buffer;
+
     (*buffer) ++;
+    bits += 7;
   }
 
-  return (value);
+  if (value > INT_MAX || bits >= (sizeof(value) * 8))
+    return (0);
+  else
+    return ((int)value);
 }
 
 
@@ -1680,6 +1727,9 @@ asn1_size_oid(const int *oid)		/* I - OID value */
 {
   unsigned	length;			/* Length of value */
 
+
+  if (oid[0] < 0)
+    return (0);
 
   if (oid[1] < 0)
     return (asn1_size_packed(oid[0] * 40));

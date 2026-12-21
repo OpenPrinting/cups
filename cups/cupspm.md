@@ -1,7 +1,7 @@
 ---
 title: CUPS Programming Manual
 author: Michael R Sweet
-copyright: Copyright © 2020-2024 by OpenPrinting. All Rights Reserved.
+copyright: Copyright © 2020-2026 by OpenPrinting. All Rights Reserved.
 version: 2.4.0
 ...
 
@@ -47,7 +47,7 @@ standard management operations to control the state of those printers and jobs.
 > CUPS printer drivers necessarily depend on specific file formats and certain
 > implementation details of the CUPS software.  Please consult the Postscript
 > and raster printer driver developer documentation on the
-> [OpenPrinting CUPS website](https://openprinting.github.io/cups) for more
+> [OpenPrinting CUPS website](https://openprinting.org/cups) for more
 > information.
 
 
