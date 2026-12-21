@@ -18,6 +18,7 @@
 // Local functions...
 //
 
+static int	do_padded_tests(void);
 static int	do_ras_file(const char *filename);
 static int	do_raster_tests(cups_mode_t mode);
 static void	print_changes(cups_page_header2_t *header, cups_page_header2_t *expected);
@@ -36,6 +37,7 @@ main(int  argc,				// I - Number of command-line args
 
   if (argc == 1)
   {
+    errors += do_padded_tests();
     errors += do_raster_tests(CUPS_RASTER_WRITE);
     errors += do_raster_tests(CUPS_RASTER_WRITE_COMPRESSED);
     errors += do_raster_tests(CUPS_RASTER_WRITE_PWG);
@@ -47,6 +49,85 @@ main(int  argc,				// I - Number of command-line args
 
     for (i = 1; i < argc; i ++)
       errors += do_ras_file(argv[i]);
+  }
+
+  return (errors);
+}
+
+
+//
+// 'do_padded_tests()' - Test page headers with padded chunked pixels.
+//
+
+static int				// O - Number of errors
+do_padded_tests(void)
+{
+  size_t		i;		// Looping var
+  FILE			*fp;		// Raster file
+  cups_raster_t		*r;		// Raster stream
+  cups_page_header2_t	header;		// Page header
+  int			errors = 0;	// Number of errors
+  static const struct
+  {
+    cups_cspace_t	cspace;		// Color space
+    unsigned		bpc,		// Bits per color
+			bpp,		// Bits per pixel
+			colors;		// Number of colors
+  } tests[] =
+  {
+    { CUPS_CSPACE_RGB, 1, 4, 3 },
+    { CUPS_CSPACE_CMY, 2, 8, 3 },
+    { CUPS_CSPACE_YMC, 4, 16, 3 },
+    { CUPS_CSPACE_KCMYcm, 1, 8, 6 }
+  };
+
+
+  for (i = 0; i < (sizeof(tests) / sizeof(tests[0])); i ++)
+  {
+    memset(&header, 0, sizeof(header));
+    header.cupsWidth        = 256;
+    header.cupsHeight       = 256;
+    header.cupsColorSpace   = tests[i].cspace;
+    header.cupsColorOrder   = CUPS_ORDER_CHUNKED;
+    header.cupsBitsPerColor = tests[i].bpc;
+    header.cupsBitsPerPixel = tests[i].bpp;
+    header.cupsNumColors    = tests[i].colors;
+    header.cupsBytesPerLine = 32 * tests[i].bpp;
+    header.HWResolution[0]  = 64;
+    header.HWResolution[1]  = 64;
+
+    testBegin("Padded pixels(cupsColorSpace=%d, cupsBitsPerColor=%u, cupsBitsPerPixel=%u)", tests[i].cspace, tests[i].bpc, tests[i].bpp);
+
+    if ((fp = fopen("test.raster", "w+b")) == NULL)
+    {
+      testEndMessage(false, "%s", strerror(errno));
+      return (errors + 1);
+    }
+
+    r = cupsRasterOpen(fileno(fp), CUPS_RASTER_WRITE);
+
+    if (!r || !cupsRasterWriteHeader2(r, &header))
+    {
+      testEndMessage(false, "%s", cupsRasterGetErrorString());
+      errors ++;
+    }
+    else
+    {
+      cupsRasterClose(r);
+      rewind(fp);
+      r = cupsRasterOpen(fileno(fp), CUPS_RASTER_READ);
+
+      if (!r || !cupsRasterReadHeader2(r, &header) || header.cupsBitsPerPixel != tests[i].bpp)
+      {
+        testEndMessage(false, "%s", cupsRasterGetErrorString());
+        errors ++;
+      }
+      else
+        testEnd(true);
+    }
+
+    cupsRasterClose(r);
+    fclose(fp);
   }
 
   return (errors);

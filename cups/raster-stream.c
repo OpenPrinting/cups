@@ -1767,6 +1767,7 @@ cups_raster_update(cups_raster_t *r)	// I - Raster stream
 {
   int		ret = 1;		// Return value
   unsigned	bytesPerLine;		// Expected bytes per line
+  bool		padded;			// Chunked pixels with padding bits?
 
 
   if (r->sync == CUPS_RASTER_SYNCv1 || r->sync == CUPS_RASTER_REVSYNCv1 ||
@@ -1882,7 +1883,11 @@ cups_raster_update(cups_raster_t *r)	// I - Raster stream
     ret = 0;
   }
 
-  if ((r->header.cupsColorOrder != CUPS_ORDER_CHUNKED && r->header.cupsBitsPerPixel != r->header.cupsBitsPerColor) || (r->header.cupsColorOrder == CUPS_ORDER_CHUNKED && r->header.cupsBitsPerPixel != (r->header.cupsBitsPerColor * r->header.cupsNumColors)))
+  // cupsRasterInterpretPPD pads chunked RGB/CMY/YMC below 8 bits to 4 values per
+  // pixel and 1-bit KCMYcm to 8 bits per pixel...
+  padded = ((r->header.cupsColorSpace == CUPS_CSPACE_RGB || r->header.cupsColorSpace == CUPS_CSPACE_CMY || r->header.cupsColorSpace == CUPS_CSPACE_YMC) && r->header.cupsBitsPerColor < 8 && r->header.cupsBitsPerPixel == (4 * r->header.cupsBitsPerColor)) || (r->header.cupsColorSpace == CUPS_CSPACE_KCMYcm && r->header.cupsBitsPerColor == 1 && r->header.cupsBitsPerPixel == 8);
+
+  if ((r->header.cupsColorOrder != CUPS_ORDER_CHUNKED && r->header.cupsBitsPerPixel != r->header.cupsBitsPerColor) || (r->header.cupsColorOrder == CUPS_ORDER_CHUNKED && r->header.cupsBitsPerPixel != (r->header.cupsBitsPerColor * r->header.cupsNumColors) && !padded))
   {
     _cupsRasterAddError("Invalid bits per pixel %u.", r->header.cupsBitsPerPixel);
     ret = 0;
