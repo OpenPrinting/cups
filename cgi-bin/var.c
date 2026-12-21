@@ -647,6 +647,12 @@ cgi_add_variable(const char *name,	/* I - Variable name */
 
       if (form_alloc == 0)
         free(temp_vars);
+      else
+      {
+        form_vars  = temp_vars;
+        form_alloc += 16;
+      }
+
       return;
     }
     form_vars = temp_vars;
