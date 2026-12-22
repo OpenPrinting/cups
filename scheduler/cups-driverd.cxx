@@ -1848,7 +1848,7 @@ load_drivers(cups_array_t *include,	// I - Drivers to include
 	  * Bad format; strip trailing newline and write an error message.
 	  */
 
-          if (line[strlen(line) - 1] == '\n')
+          if (line[0] && line[strlen(line) - 1] == '\n')
 	    line[strlen(line) - 1] = '\0';
 
 	  fprintf(stderr, "ERROR: [cups-driverd] Bad line from \"%s\": %s\n",
