@@ -11137,6 +11137,13 @@ set_printer_defaults(
     if (printer->temporary)
       goto temporary_printer;
 
+    if (!ippValidateAttribute(attr))
+    {
+      send_ipp_status(con, IPP_STATUS_ERROR_ATTRIBUTES_OR_VALUES, _("Bad '%s' value."), attr->name);
+      ippCopyAttribute(con->response, attr, 0);
+      return (0);
+    }
+
    /*
     * OK, anything else must be a user-defined default...
     */

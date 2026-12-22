@@ -3312,6 +3312,8 @@ add_printer_defaults(cupsd_printer_t *p)/* I - Printer */
   cups_option_t	*options,		/* Default options */
 		*option;		/* Current option */
   char		name[256];		/* name-default */
+  ipp_t		*defaults;		/* Encoded default options */
+  ipp_attribute_t *attr;		/* Current default attribute */
 
 
  /*
@@ -3362,8 +3364,35 @@ add_printer_defaults(cupsd_printer_t *p)/* I - Printer */
   * Convert options to IPP attributes...
   */
 
-  cupsEncodeOptions2(p->attrs, num_options, options, IPP_TAG_PRINTER);
+  defaults = ippNew();
+  cupsEncodeOptions2(defaults, num_options, options, IPP_TAG_PRINTER);
   cupsFreeOptions(num_options, options);
+
+  for (attr = ippGetFirstAttribute(defaults); attr; attr = ippGetNextAttribute(defaults))
+  {
+    if (ippValidateAttribute(attr))
+    {
+      ippCopyAttribute(p->attrs, attr, 0);
+    }
+    else
+    {
+     /*
+      * Drop bad defaults (Issue #1892) so the standard value is used...
+      */
+
+      cupsdLogMessage(CUPSD_LOG_ERROR, "Ignoring default option for printer \"%s\": %s", p->name, cupsGetErrorString());
+
+      cupsCopyString(name, ippGetName(attr), sizeof(name));
+      if (strlen(name) > 8)
+      {
+        name[strlen(name) - 8] = '\0';	/* Strip "-default" */
+        p->num_options = cupsRemoveOption(name, p->num_options, &p->options);
+        cupsdMarkDirty(CUPSD_DIRTY_PRINTERS);
+      }
+    }
+  }
+
+  ippDelete(defaults);
 
  /*
   * Add standard -default attributes as needed...
