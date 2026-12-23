@@ -1,11 +1,12 @@
 /*
  * MIME database file routines for CUPS.
  *
- * Copyright © 2020-2024 by OpenPrinting.
- * Copyright 2007-2014 by Apple Inc.
- * Copyright 1997-2006 by Easy Software Products, all rights reserved.
+ * Copyright © 2020-2026 by OpenPrinting.
+ * Copyright © 2007-2014 by Apple Inc.
+ * Copyright © 1997-2006 by Easy Software Products, all rights reserved.
  *
- * Licensed under Apache License v2.0.  See the file "LICENSE" for more information.
+ * Licensed under Apache License v2.0.  See the file "LICENSE" for more
+ * information.
  */
 
 /*
@@ -889,7 +890,7 @@ mime_load_types(mime_t     *mime,	/* I - MIME database */
 
     linelen = strlen(line);
 
-    while (line[linelen - 1] == '\\')
+    while (linelen > 0 && line[linelen - 1] == '\\')
     {
       linelen --;
 
