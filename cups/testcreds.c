@@ -748,6 +748,20 @@ do_unit_tests(void)
   testBegin("cupsAreCredentialsValidForName(CN=printer.example.com)");
   testEnd(cupsAreCredentialsValidForName("printer.example.com", goodcn_cert));
 
+  // A peer certificate must be saved even though there is no private key for it...
+  unlink(TEST_CERT_PATH "/peer.example.com.crt");
+
+  testBegin("cupsSaveCredentials(peer.example.com, no key)");
+  if (cupsSaveCredentials(TEST_CERT_PATH, "peer.example.com", goodcn_cert, /*key*/NULL))
+    testEnd(true);
+  else
+    testEndMessage(false, "%s", cupsGetErrorString());
+
+  testBegin("cupsCopyCredentials(peer.example.com)");
+  data = cupsCopyCredentials(TEST_CERT_PATH, "peer.example.com");
+  testEnd(data && !strcmp(data, goodcn_cert));
+  free(data);
+
   return (testsPassed ? 0 : 1);
 }
 
