@@ -296,8 +296,8 @@ cupsdPipeCommand(int        *pid,	/* O - Process ID or 0 on error */
     * Child comes here...
     */
 
-    if (!getuid() && user)
-      setuid(user);			/* Run as restricted user */
+    if (!getuid() && user && setuid(user))
+      exit(errno + 100);		/* Run as restricted user or not at all */
 
     if ((fd = open("/dev/null", O_RDONLY)) > 0)
     {
