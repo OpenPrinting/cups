@@ -15,6 +15,7 @@ v2.4.22 - YYYY-MM-DD
 - Fixed empty line underflow in `cups-deviced` and `cups-driverd` (Issue #1926)
 - Fixed IPP backend not erroring out if it is unable to run as the indicated
   users (Issue #1928)
+- Fixed `ipptool` to look before the ".gz" in a filename (Issue #1936)
 - Fixed parsing of the userinfo section of URIs.
 - Fixed `ippFindNextAttribute` with collections.
 - Fixed `ipptool` XML output with incorrect UTF-8 data from printer.
