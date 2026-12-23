@@ -298,7 +298,7 @@ _cupsConvertOptions(
     * ColorModel found in options...
     */
 
-    if (!strcmp(keyword, "Gray") || !strcmp(keyword, "FastGray") || !strcmp(keyword, "DeviceGray"))
+    if (!strcmp(keyword, "Gray") || !strcmp(keyword, "FastGray") || !strcmp(keyword, "DeviceGray") || !strcmp(keyword, "Grayscale"))
       keyword = "monochrome";
     else
       keyword = "color";
