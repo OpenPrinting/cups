@@ -3079,6 +3079,9 @@ apply_printer_defaults(
        i --, option ++)
     if (!ippFindAttribute(job->attrs, option->name, IPP_TAG_ZERO))
     {
+      if (!strcmp(option->name, "job-sheets") && !(printer->type & CUPS_PTYPE_REMOTE))
+        continue;                     /* add_job uses printer->job_sheets */
+
       if (!strcmp(option->name, "media") && ippFindAttribute(job->attrs, "PageSize", IPP_TAG_NAME))
         continue;                     /* Don't override PageSize */
 

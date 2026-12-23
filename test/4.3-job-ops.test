@@ -133,6 +133,7 @@
 	EXPECT job-id
 	EXPECT job-uri
 	EXPECT job-state
+	EXPECT job-sheets WITH-VALUE none
 }
 {
 	# The name of the test...
