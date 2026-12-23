@@ -1269,7 +1269,7 @@ asn1_get_integer(
         break;
 
     case 4 :
-        value = ((*buffer)[0] << 24) | ((*buffer)[1] << 16) | ((*buffer)[2] << 8) | (*buffer)[3];
+        value = (int)(((unsigned)(*buffer)[0] << 24) | ((*buffer)[1] << 16) | ((*buffer)[2] << 8) | (*buffer)[3]);
         break;
   }
 
@@ -1397,7 +1397,7 @@ asn1_get_packed(
     unsigned char **buffer,		/* IO - Pointer in buffer */
     unsigned char *bufend)		/* I  - End of buffer */
 {
-  long		value;			/* Value */
+  unsigned long	value;			/* Value */
   size_t	bits;			/* Number of bits in value */
 
 
