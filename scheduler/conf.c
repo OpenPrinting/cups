@@ -1970,6 +1970,13 @@ get_addr_and_mask(const char *value,	/* I - String from config file */
 	     ptr2;
 	     ptr2 = strchr(ptr2 + 1, ':'), j ++);
 
+       /*
+        * A trailing IPv4 dotted quad (::ffff:a.b.c.d) fills two words...
+        */
+
+        if ((ptr2 = strpbrk(ptr + 2, ".]")) != NULL && *ptr2 == '.')
+          j ++;
+
         i = 6 - j;
 	ptr += 2;
       }
@@ -2062,9 +2069,12 @@ get_addr_and_mask(const char *value,	/* I - String from config file */
         return (0);
 
    /*
-    * Merge everything into a 32-bit IPv4 address in ip[3]...
+    * Merge everything into a 32-bit IPv4 address in ip[3] and store it as an
+    * IPv4-mapped IPv6 address (::ffff:a.b.c.d) so that it only matches IPv4
+    * clients (cupsdIsAuthorized uses the same form for them)...
     */
 
+    ip[2] = 0x0000ffff;
     ip[3] = (val[0] << 24) | (val[1] << 16) | (val[2] << 8) | val[3];
 
     if (ipcount < 4)
@@ -2093,7 +2103,7 @@ get_addr_and_mask(const char *value,	/* I - String from config file */
         return (0);
 
       mask[3] |= (mask[0] << 24) | (mask[1] << 16) | (mask[2] << 8);
-      mask[0] = mask[1] = mask[2] = 0;
+      mask[0] = mask[1] = mask[2] = 0xffffffff;
     }
     else
     {
