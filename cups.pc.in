@@ -21,7 +21,7 @@ cups_serverroot=@CUPS_SERVERROOT@
 Name: CUPS
 Description: CUPS API Library
 Version: @CUPS_VERSION@
-URL: https://openprinting.github.io/cups/
+URL: https://openprinting.org/cups/
 Cflags: @PKGCONFIG_CFLAGS@
 Libs: @PKGCONFIG_LIBS@
 Libs.private: @PKGCONFIG_LIBS_STATIC@
