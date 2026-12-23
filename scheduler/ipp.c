@@ -47,6 +47,7 @@ static void	authenticate_job(cupsd_client_t *con, ipp_attribute_t *uri);
 static void	cancel_all_jobs(cupsd_client_t *con, ipp_attribute_t *uri);
 static void	cancel_job(cupsd_client_t *con, ipp_attribute_t *uri);
 static void	cancel_subscription(cupsd_client_t *con, int id);
+static int	check_dnssd_name(cupsd_client_t *con, ipp_attribute_t *attr);
 static int	check_rss_recipient(const char *recipient);
 static int	check_quotas(cupsd_client_t *con, cupsd_printer_t *p);
 static void	close_job(cupsd_client_t *con, ipp_attribute_t *uri);
@@ -108,6 +109,7 @@ static void	send_http_error(cupsd_client_t *con, http_status_t status,
 static void	send_ipp_status(cupsd_client_t *con, ipp_status_t status, const char *message, ...) _CUPS_FORMAT(3, 4);
 static int	send_response(cupsd_client_t *con);
 static void	set_default(cupsd_client_t *con, ipp_attribute_t *uri);
+static void	set_dnssd_name(cupsd_printer_t *p, ipp_attribute_t *attr);
 static void	set_job_attrs(cupsd_client_t *con, ipp_attribute_t *uri);
 static void	set_printer_attrs(cupsd_client_t *con, ipp_attribute_t *uri);
 static int	set_printer_defaults(cupsd_client_t *con, cupsd_printer_t *printer);
@@ -779,6 +781,7 @@ add_class(cupsd_client_t  *con,		/* I - Client connection */
 		*member;		/* Member printer/class */
   cups_ptype_t	dtype;			/* Destination type */
   ipp_attribute_t *attr;		/* Printer attribute */
+  ipp_attribute_t *dnssd_name;		/* printer-dns-sd-name attribute */
   int		modify;			/* Non-zero if we just modified */
   int		need_restart_job;	/* Need to restart job? */
 
@@ -871,6 +874,18 @@ add_class(cupsd_client_t  *con,		/* I - Client connection */
   */
 
   need_restart_job = 0;
+
+ /*
+  * Validate the DNS-SD service name before changing anything...
+  */
+
+  if ((dnssd_name = ippFindAttribute(con->request, "printer-dns-sd-name", IPP_TAG_ZERO)) != NULL && !check_dnssd_name(con, dnssd_name))
+  {
+    if (!modify)
+      cupsdDeletePrinter(pclass, 0);
+
+    return;
+  }
 
   if ((attr = ippFindAttribute(con->request, "printer-location", IPP_TAG_TEXT)) != NULL)
     cupsdSetString(&pclass->location, attr->values[0].string.text);
@@ -1026,6 +1041,9 @@ add_class(cupsd_client_t  *con,		/* I - Client connection */
   if ((attr = ippFindAttribute(con->request, "auth-info-required",
                                IPP_TAG_KEYWORD)) != NULL)
     cupsdSetAuthInfoRequired(pclass, NULL, attr);
+
+  if (!modify || dnssd_name)
+    set_dnssd_name(pclass, dnssd_name);
 
   pclass->config_time = time(NULL);
 
@@ -2359,6 +2377,7 @@ add_printer(cupsd_client_t  *con,	/* I - Client connection */
   int		port;			/* Port portion of URI */
   cupsd_printer_t *printer;		/* Printer/class */
   ipp_attribute_t *attr;		/* Printer attribute */
+  ipp_attribute_t *dnssd_name;		/* printer-dns-sd-name attribute */
   cups_file_t	*fp;			/* Script/PPD file */
   char		line[1024];		/* Line from file... */
   char		srcfile[1024],		/* Source Script/PPD file */
@@ -2458,6 +2477,18 @@ add_printer(cupsd_client_t  *con,	/* I - Client connection */
 
   changed_driver   = 0;
   need_restart_job = 0;
+
+ /*
+  * Validate the DNS-SD service name before changing anything...
+  */
+
+  if ((dnssd_name = ippFindAttribute(con->request, "printer-dns-sd-name", IPP_TAG_ZERO)) != NULL && !check_dnssd_name(con, dnssd_name))
+  {
+    if (!modify)
+      cupsdDeletePrinter(printer, 0);
+
+    return;
+  }
 
   if ((attr = ippFindAttribute(con->request, "printer-is-temporary", IPP_TAG_BOOLEAN)) != NULL)
     printer->temporary = ippGetBoolean(attr, 0);
@@ -2970,6 +3001,9 @@ add_printer(cupsd_client_t  *con,	/* I - Client connection */
       ppdClose(ppd);
     }
   }
+
+  if (!modify || dnssd_name)
+    set_dnssd_name(printer, dnssd_name);
 
   printer->config_time = time(NULL);
 
@@ -3771,6 +3805,43 @@ cancel_subscription(
   cupsdDeleteSubscription(sub, 1);
 
   con->response->request.op_status = IPP_STATUS_OK;
+}
+
+
+/*
+ * 'check_dnssd_name()' - Check a "printer-dns-sd-name" value.
+ *
+ * The value must be a single name of up to 63 octets of valid UTF-8 with no
+ * control characters.  An empty name or the "deleteAttribute" out-of-band
+ * value is allowed and restores the default DNS-SD service name.
+ */
+
+static int				/* O - 1 if OK, 0 if not */
+check_dnssd_name(
+    cupsd_client_t  *con,		/* I - Client connection */
+    ipp_attribute_t *attr)		/* I - "printer-dns-sd-name" attribute */
+{
+  ipp_tag_t	value_tag = ippGetValueTag(attr);
+					/* Value tag */
+  const char	*value = ippGetString(attr, 0, NULL);
+					/* Service name */
+  ipp_attribute_t *unsupported;		/* Unsupported attribute */
+
+
+  if (value_tag == IPP_TAG_DELETEATTR)
+    return (1);
+
+  if ((value_tag != IPP_TAG_NAME && value_tag != IPP_TAG_NAMELANG) || ippGetCount(attr) != 1 || !value || strlen(value) > 63 || !ippValidateAttribute(attr))
+  {
+    send_ipp_status(con, IPP_STATUS_ERROR_ATTRIBUTES_OR_VALUES, _("Bad '%s' value."), ippGetName(attr));
+
+    unsupported = ippCopyAttribute(con->response, attr, 0);
+    ippSetGroupTag(con->response, &unsupported, IPP_TAG_UNSUPPORTED_GROUP);
+
+    return (0);
+  }
+
+  return (1);
 }
 
 
@@ -5100,6 +5171,8 @@ copy_printer_attrs(
   {
     if (printer->reg_name)
       ippAddString(con->response, IPP_TAG_PRINTER, IPP_TAG_NAME, "printer-dns-sd-name", NULL, printer->reg_name);
+    else if (printer->dnssd_name)
+      ippAddString(con->response, IPP_TAG_PRINTER, IPP_TAG_NAME, "printer-dns-sd-name", NULL, printer->dnssd_name);
     else
       ippAddInteger(con->response, IPP_TAG_PRINTER, IPP_TAG_NOVALUE, "printer-dns-sd-name", 0);
   }
@@ -5994,6 +6067,8 @@ create_local_printer(
     cupsdSetString(&printer->info, ippGetString(printer_info, 0, NULL));
   if (printer_location)
     cupsdSetString(&printer->location, ippGetString(printer_location, 0, NULL));
+
+  set_dnssd_name(printer, NULL);
 
   cupsdSetPrinterAttrs(printer);
 
@@ -10469,6 +10544,33 @@ set_default(cupsd_client_t  *con,	/* I - Client connection */
 
 
 /*
+ * 'set_dnssd_name()' - Set the configured DNS-SD service name.
+ *
+ * An empty name, the "deleteAttribute" value, or a `NULL` attribute sets the
+ * default service name, which is saved once the computer name is known.  The
+ * registered name is cleared so that the next registration from
+ * cupsdSetPrinterAttrs() uses the new name.
+ */
+
+static void
+set_dnssd_name(cupsd_printer_t *p,	/* I - Printer or class */
+               ipp_attribute_t *attr)	/* I - "printer-dns-sd-name" attribute or `NULL` */
+{
+  const char	*value = ippGetString(attr, 0, NULL);
+					/* New service name, if any */
+  char		name[256];		/* Default service name */
+
+
+  cupsdClearString(&p->reg_name);
+
+  if (value && *value)
+    cupsdSetString(&p->dnssd_name, value);
+  else
+    cupsdSetDefaultDNSSDName(p, name, sizeof(name));
+}
+
+
+/*
  * 'set_job_attrs()' - Set job attributes.
  */
 
@@ -10885,6 +10987,7 @@ set_printer_attrs(cupsd_client_t  *con,	/* I - Client connection */
   cups_ptype_t		dtype;		/* Destination type (printer/class) */
   cupsd_printer_t	*printer;	/* Printer/class */
   ipp_attribute_t	*attr;		/* Printer attribute */
+  ipp_attribute_t	*dnssd_name;	/* printer-dns-sd-name attribute */
   int			changed = 0;	/* Was anything changed? */
 
 
@@ -10912,6 +11015,13 @@ set_printer_attrs(cupsd_client_t  *con,	/* I - Client connection */
     send_http_error(con, status, printer);
     return;
   }
+
+ /*
+  * Validate the DNS-SD service name before changing anything...
+  */
+
+  if ((dnssd_name = ippFindAttribute(con->request, "printer-dns-sd-name", IPP_TAG_ZERO)) != NULL && !check_dnssd_name(con, dnssd_name))
+    return;
 
  /*
   * Return a list of attributes that can be set via Set-Printer-Attributes.
@@ -10946,6 +11056,12 @@ set_printer_attrs(cupsd_client_t  *con,	/* I - Client connection */
                                IPP_TAG_TEXT)) != NULL)
   {
     cupsdSetString(&printer->info, attr->values[0].string.text);
+    changed = 1;
+  }
+
+  if (dnssd_name)
+  {
+    set_dnssd_name(printer, dnssd_name);
     changed = 1;
   }
 

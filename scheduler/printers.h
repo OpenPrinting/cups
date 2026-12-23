@@ -92,6 +92,7 @@ struct cupsd_printer_s
   _ppd_cache_t	*pc;			/* PPD cache and mapping data */
 
   char		*reg_name,		/* Name used for service registration */
+		*dnssd_name,		/* Configured DNS-SD service name (printer-dns-sd-name) */
 		*pdl;			/* pdl value for TXT record */
   cups_dnssd_service_t *dnssd;		/* DNS-SD service(s) */
 };

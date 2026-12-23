@@ -8,7 +8,7 @@
 .\" Licensed under Apache License v2.0.  See the file "LICENSE" for more
 .\" information.
 .\"
-.TH lpadmin 8 "CUPS" "2026-11-18" "OpenPrinting"
+.TH lpadmin 8 "CUPS" "2026-12-23" "OpenPrinting"
 .SH NAME
 lpadmin \- configure cups printers and classes on cups scheduler
 .SH SYNOPSIS
@@ -160,6 +160,12 @@ command override server-side defaults.
 Sets the binary communications program to use when printing, "none", "bcp", or "tbcp".
 The default program is "none".
 The specified port monitor must be listed in the printer's PPD file.
+.TP 5
+\fB\-o printer\-dns\-sd\-name=\fINAME\fR
+Sets the DNS-SD service name that is advertised when the destination is shared.
+The name can be up to 63 bytes long.
+Names containing spaces must be quoted, for example \fB\-o "printer\-dns\-sd\-name='Front Desk'"\fR.
+The default name, "DESCRIPTION @ COMPUTER-NAME", is set when the destination is created and an empty name restores it.
 .TP 5
 \fB\-o printer-error-policy=\fINAME\fR
 Sets the policy for errors such as printers that cannot be found or accessed, don't support the format being printed, fail during submission of the print data, or cause one or more filters to crash.

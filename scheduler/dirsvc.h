@@ -1,7 +1,7 @@
 /*
  * Directory services definitions for the CUPS scheduler.
  *
- * Copyright © 2020-2025 by OpenPrinting.
+ * Copyright © 2020-2026 by OpenPrinting.
  * Copyright © 2007-2017 by Apple Inc.
  * Copyright © 1997-2007 by Easy Software Products, all rights reserved.
  *
@@ -56,6 +56,7 @@ VAR cups_dnssd_service_t *DNSSDWebIF	VALUE(NULL);
 
 extern void	cupsdDeregisterPrinter(cupsd_printer_t *p, int removeit);
 extern void	cupsdRegisterPrinter(cupsd_printer_t *p);
+extern char	*cupsdSetDefaultDNSSDName(cupsd_printer_t *p, char *name, size_t namesize);
 extern void	cupsdStartBrowsing(void);
 extern void	cupsdStopBrowsing(void);
 extern void	cupsdUpdateDNSSDName(void);
