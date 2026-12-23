@@ -387,8 +387,11 @@ main(int  argc,				/* I - Number of command-line args */
     }
 
 #  else /* No XPC, just try to run as the user ID */
-    if (uid)
-      setuid(uid);
+    if (uid && setuid(uid))
+    {
+      fprintf(stderr, "ERROR: Unable to run as user %u: %s\n", (unsigned)uid, strerror(errno));
+      return (CUPS_BACKEND_FAILED);
+    }
 #  endif /* HAVE_XPC */
   }
 #endif /* HAVE_GSSAPI */
