@@ -722,7 +722,7 @@ mime_load_types(mime_t     *mime,	// I - MIME database
     // next line (and the next, etc.)
     linelen = strlen(line);
 
-    while (line[linelen - 1] == '\\')
+    while (linelen > 0 && line[linelen - 1] == '\\')
     {
       linelen --;
 
