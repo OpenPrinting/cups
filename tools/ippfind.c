@@ -994,6 +994,11 @@ main(int  argc,				/* I - Number of command-line args */
 	current->next = temp;
 	temp->prev    = current;
       }
+      else if (parent)
+      {
+	temp->parent  = parent;
+	parent->child = temp;
+      }
       else
 	expressions = temp;
 
