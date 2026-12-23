@@ -12,6 +12,8 @@ v2.4.22 - YYYY-MM-DD
 - Fixed ippeveprinter binding on localhost (Issue #1864)
 - Fixed a regression in `ippValidateAttribute` that caused clients in certain
   locales to lose access to printers (Issue #1884)
+- Fixed a regression in `cupsGetDests` that hid all printers when one printer
+  attribute was invalid (Issue #1892)
 - Fixed reporting of "printer-supply-description" value (Issue #1899)
 - Fixed `cupsArrayDup` not using original callback (Issue #1913)
 - Fixed `cupsd` logging of new default integer values (Issue #1920)
@@ -25,8 +27,6 @@ v2.4.22 - YYYY-MM-DD
 - Fixed parsing of the userinfo section of URIs.
 - Fixed `ippFindNextAttribute` with collections.
 - Fixed `ipptool` XML output with incorrect UTF-8 data from printer.
-- Fixed a regression in `cupsGetDests` that hid all printers when one printer
-  attribute was invalid (Issue #1892)
 
 
 v2.4.21 - 2026-12-08
