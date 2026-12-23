@@ -614,7 +614,7 @@ get_device(cupsd_backend_t *backend)	/* I - Backend to read from */
 
   error:
 
-  if (line[strlen(line) - 1] == '\n')
+  if (line[0] && line[strlen(line) - 1] == '\n')
     line[strlen(line) - 1] = '\0';
 
   fprintf(stderr, "ERROR: [cups-deviced] Bad line from \"%s\": %s\n",
