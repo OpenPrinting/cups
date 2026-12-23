@@ -492,6 +492,18 @@ main(int  argc,				// I - Number of command-line args
 
               if ((ext = strrchr(filename, '.')) != NULL)
               {
+		if (!_cups_strcasecmp(ext, ".gz"))
+		{
+		  // Include the extension before ".gz", if any...
+		  const char *ptr = ext;	// Pointer into filename
+
+		  while (ptr > filename && ptr[-1] != '.' && ptr[-1] != '/')
+		    ptr --;
+
+		  if (ptr > filename && ptr[-1] == '.')
+		    ext = ptr - 1;
+		}
+
                 // Guess the MIME media type based on the extension...
                 if (!_cups_strcasecmp(ext, ".gif"))
                   ippFileSetVar(data->parent, "filetype", "image/gif");
