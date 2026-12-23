@@ -12,6 +12,7 @@ v2.4.22 - YYYY-MM-DD
 - Fixed ippeveprinter binding on localhost (Issue #1864)
 - Fixed a regression in `ippValidateAttribute` that caused clients in certain
   locales to lose access to printers (Issue #1884)
+- Fixed `cupsArrayDup` not using original callback (Issue #1913)
 - Fixed `cupsd` logging of new default integer values (Issue #1920)
 - Fixed `cupsd -t` removing job history git p(Issue #1921)
 - Fixed empty line underflow in `cups-deviced` and `cups-driverd` (Issue #1926)
