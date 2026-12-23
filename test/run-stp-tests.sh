@@ -3,7 +3,7 @@
 # Perform the complete set of IPP compliance tests specified in the
 # CUPS Software Test Plan.
 #
-# Copyright © 2020-2025 by OpenPrinting
+# Copyright © 2020-2026 by OpenPrinting
 # Copyright © 2007-2021 by Apple Inc.
 # Copyright © 1997-2007 by Easy Software Products, all rights reserved.
 #
@@ -910,6 +910,24 @@ else
 		echo "" >>$strfile
 		kill $cupsd
 		wait $cupsd
+
+		# Check a copy of cupsd.conf without printers.conf.  Testing the
+		# configuration must not remove jobs for the missing printers.
+		echo $ac_n "Verifying that cupsd -t preserves job history: $ac_c"
+		if mkdir "$BASE/check" &&
+		   cp "$BASE/cupsd.conf" "$BASE/check/cupsd.conf" &&
+		   sed '/^ServerRoot /d' "$BASE/cups-files.conf" >"$BASE/check/cups-files.conf" &&
+		   cksum "$BASE"/spool/c[0-9]* >"$BASE/before" &&
+		   $runcups ../scheduler/cupsd -t -c "$BASE/check/cupsd.conf" >>$strfile 2>&1 &&
+		   cksum "$BASE"/spool/c[0-9]* >"$BASE/after" &&
+		   cmp "$BASE/before" "$BASE/after" >>$strfile 2>&1; then
+			echo "PASS"
+			echo "    PASSED" >>$strfile
+		else
+			echo "FAIL (configuration check failed or changed job history)"
+			echo "    FAILED" >>$strfile
+			fail=`expr $fail + 1`
+		fi
 
 		echo "    $runcups $VALGRIND ../scheduler/cupsd -c $BASE/cupsd.conf -f >>$BASE/log/debug_log 2>&1 &"
 		echo ""
