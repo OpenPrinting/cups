@@ -4,6 +4,7 @@ CHANGES - OpenPrinting CUPS
 v2.4.22 - YYYY-MM-DD
 --------------------
 
+- Added missing PWG media size names (Issue #1937)
 - Updated IPP backend to report localized name/text values as well (Issue #1510)
 - Fixed some EPSON dot matrix driver issues (Issue #1843, Issue #1844)
 - Fixed a regression in `cupsRasterRead/WritePixels` that prevented some legacy
