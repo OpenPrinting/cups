@@ -22,6 +22,7 @@
 static void	print_packet(cups_snmp_t *packet, void *data);
 static int	show_oid(int fd, const char *community,
 		         http_addr_t *addr, const char *s, int walk);
+static int	test_read(void);
 static void	usage(void) _CUPS_NORETURN;
 
 
@@ -51,6 +52,8 @@ main(int  argc,				/* I - Number of command-line args */
 
   printf("PASS (%s)\n", community);
 
+  if (!test_read())
+    return (1);
  /*
   * Query OIDs from the command-line...
   */
@@ -261,6 +264,93 @@ show_oid(int         fd,		/* I - SNMP socket */
 
     print_packet(&packet, NULL);
   }
+
+  return (1);
+}
+
+
+/*
+ * 'test_read()' - Test decoding of a canned response packet.
+ */
+
+static int				/* O - 1 on success, 0 on error */
+test_read(void)
+{
+  int		fd;			/* SNMP socket */
+  http_addr_t	addr;			/* Loopback address */
+  socklen_t	addrlen;		/* Length of address */
+  cups_snmp_t	packet;			/* Decoded packet */
+  char		temp[1024];		/* Temporary OID string */
+  static const int oid[] = { 1, 3, 6, 2147483647, 0, 0, -1 };
+					/* Expected OID */
+  static const unsigned char response[] =
+  {					/* GetResponse with oversized sub-ids */
+    0x30, 0x3e,				/* SEQUENCE */
+      0x02, 0x01, 0x00,			/* version */
+      0x04, 0x06, 'p', 'u', 'b', 'l', 'i', 'c',
+					/* community */
+      0xa2, 0x31,			/* GetResponse-PDU */
+	0x02, 0x01, 0x01,		/* request-id */
+	0x02, 0x01, 0x00,		/* error-status */
+	0x02, 0x01, 0x00,		/* error-index */
+	0x30, 0x26,			/* variable-bindings */
+	  0x30, 0x24,			/* variable */
+	    0x06, 0x1c,			/* OID 1.3.6.2147483647.<63 bits>.<70 bits> */
+	      0x2b, 0x06,
+	      0x87, 0xff, 0xff, 0xff, 0x7f,
+	      0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f,
+	      0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f,
+	    0x02, 0x04, 0xff, 0xff, 0xff, 0xfe
+					/* INTEGER -2 */
+  };
+
+
+  fputs("_cupsSNMPRead(canned response): ", stdout);
+
+  if ((fd = _cupsSNMPOpen(AF_INET)) < 0)
+  {
+    printf("FAIL (%s)\n", strerror(errno));
+    return (0);
+  }
+
+  memset(&addr, 0, sizeof(addr));
+  addr.ipv4.sin_family      = AF_INET;
+  addr.ipv4.sin_addr.s_addr = htonl(0x7f000001);
+  addrlen                   = sizeof(addr.ipv4);
+
+  if (bind(fd, (struct sockaddr *)&addr, addrlen) || getsockname(fd, (struct sockaddr *)&addr, &addrlen) || sendto(fd, response, sizeof(response), 0, (struct sockaddr *)&addr, addrlen) != (ssize_t)sizeof(response))
+  {
+    printf("FAIL (%s)\n", strerror(errno));
+    _cupsSNMPClose(fd);
+    return (0);
+  }
+
+  if (!_cupsSNMPRead(fd, &packet, 5.0))
+  {
+    puts("FAIL (timeout)");
+    _cupsSNMPClose(fd);
+    return (0);
+  }
+
+  _cupsSNMPClose(fd);
+
+  if (packet.error)
+  {
+    printf("FAIL (%s)\n", packet.error);
+    return (0);
+  }
+  else if (!_cupsSNMPIsOID(&packet, oid))
+  {
+    printf("FAIL (got OID %s)\n", _cupsSNMPOIDToString(packet.object_name, temp, sizeof(temp)));
+    return (0);
+  }
+  else if (packet.object_type != CUPS_ASN1_INTEGER || packet.object_value.integer != -2)
+  {
+    printf("FAIL (got type %X, value %d)\n", packet.object_type, packet.object_value.integer);
+    return (0);
+  }
+
+  puts("PASS");
 
   return (1);
 }
