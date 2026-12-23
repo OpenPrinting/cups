@@ -298,7 +298,7 @@ main(int  argc,				/* I - Number of command-line args */
     if (inheader.Duplex && !(page & 1) &&
         back && _cups_strcasecmp(back->value, "Normal"))
     {
-      if (_cups_strcasecmp(back->value, "Flipped"))
+      if (!_cups_strcasecmp(back->value, "Flipped"))
       {
         if (inheader.Tumble)
         {
@@ -329,7 +329,7 @@ main(int  argc,				/* I - Number of command-line args */
       					/* ImageBoxBottom */
         }
       }
-      else if (_cups_strcasecmp(back->value, "ManualTumble"))
+      else if (!_cups_strcasecmp(back->value, "ManualTumble"))
       {
         if (inheader.Tumble)
         {
@@ -361,9 +361,9 @@ main(int  argc,				/* I - Number of command-line args */
       					/* ImageBoxBottom */
         }
       }
-      else if (_cups_strcasecmp(back->value, "Rotated"))
+      else if (!_cups_strcasecmp(back->value, "Rotated"))
       {
-        if (inheader.Tumble)
+        if (!inheader.Tumble)
         {
 	  outheader.cupsInteger[1] = ~0U;/* CrossFeedTransform */
 	  outheader.cupsInteger[2] = ~0U;/* FeedTransform */
