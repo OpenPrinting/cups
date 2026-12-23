@@ -1,0 +1,11 @@
+# Verify the CUPS scheduler answers IPP when no printer queues are configured.
+{
+	NAME "CUPS-Get-Printers without configured queues"
+	OPERATION CUPS-Get-Printers
+
+	GROUP operation
+	ATTR charset attributes-charset utf-8
+	ATTR language attributes-natural-language en
+
+	STATUS client-error-not-found
+}
