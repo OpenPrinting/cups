@@ -12,12 +12,13 @@ v2.4.22 - YYYY-MM-DD
 - Fixed ippeveprinter binding on localhost (Issue #1864)
 - Fixed a regression in `ippValidateAttribute` that caused clients in certain
   locales to lose access to printers (Issue #1884)
-- Fixed `cupsd -t` removing job history (Issue #1921)
+- Fixed `cupsd -t` removing job history git p(Issue #1921)
 - Fixed empty line underflow in `cups-deviced` and `cups-driverd` (Issue #1926)
 - Fixed IPP backend not erroring out if it is unable to run as the indicated
   users (Issue #1928)
 - Fixed nested parentheses with `ippfind` (Issue #1935)
 - Fixed `ipptool` to look before the ".gz" in a filename (Issue #1936)
+- Fixed potential line underflow when parsing a MIME types file (Issue #1941)
 - Fixed parsing of the userinfo section of URIs.
 - Fixed `ippFindNextAttribute` with collections.
 - Fixed `ipptool` XML output with incorrect UTF-8 data from printer.
