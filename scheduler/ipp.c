@@ -1946,7 +1946,7 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
     job->state_value              = IPP_JSTATE_HELD;
 
     if (ippFindAttribute(job->attrs, "job-password", IPP_TAG_STRING))
-      ippSetString(job->attrs, &job->reasons, 0, "job-password-specified");
+      ippSetString(job->attrs, &job->reasons, 0, "job-password-wait");
   }
   else if (ippFindAttribute(job->attrs, "job-password", IPP_TAG_STRING))
   {
@@ -1955,7 +1955,7 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
     job->state->values[0].integer = IPP_JSTATE_HELD;
     job->state_value              = IPP_JSTATE_HELD;
 
-    ippSetString(job->attrs, &job->reasons, 0, "job-password-specified");
+    ippSetString(job->attrs, &job->reasons, 0, "job-password-wait");
   }
   else
   {
@@ -10141,6 +10141,8 @@ send_document(cupsd_client_t  *con,	/* I - Client connection */
         {
 	  // Issue #1456: Hold PIN/passcode print jobs for 15 seconds to allow iOS clients to show generated PIN...
 	  job->hold_until = time(NULL) + 15;
+
+	  ippSetString(job->attrs, &job->reasons, 0, "job-password-wait");
         }
         else
         {

@@ -303,6 +303,7 @@ cupsdCheckJobs(void)
       }
       else
       {
+	ippSetString(job->attrs, &job->reasons, 0, "none");
 	cupsdSetJobState(job, IPP_JSTATE_PENDING, CUPSD_JOB_DEFAULT, "Job hold expired.");
       }
     }

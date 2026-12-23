@@ -94,6 +94,8 @@ v2.5b1 - YYYY-MM-DD
   supported document formats for a printer (Issue #1392)
 - Updated the scheduler to hold password/PIN jobs for 15 seconds before
   releasing to the printer (Issue #1456)
+- Updated the scheduler to use the "job-password-wait" job state reason for
+  password/PIN jobs (Issue #1456)
 - Updated `httpAddrLookup` to return a numeric address when the resolver
   returns "localhost" for a non-loopback address.
 - Updated the IPP Everywhere PPD generator to support "job-presets-supported"
