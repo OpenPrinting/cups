@@ -1409,7 +1409,9 @@ asn1_get_packed(
 
   while (*buffer < bufend && (**buffer & 128))
   {
-    value = (value << 7) | (**buffer & 127);
+    if (bits < (sizeof(value) * 8))
+      value = (value << 7) | (**buffer & 127);
+
     (*buffer) ++;
     bits += 7;
   }
