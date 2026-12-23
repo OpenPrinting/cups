@@ -11,6 +11,7 @@ v2.4.22 - YYYY-MM-DD
 - Fixed ippeveprinter binding on localhost (Issue #1864)
 - Fixed a regression in `ippValidateAttribute` that caused clients in certain
   locales to lose access to printers (Issue #1884)
+- Fixed empty line underflow in `cups-deviced` and `cups-driverd` (Issue #1926)
 - Fixed IPP backend not erroring out if it is unable to run as the indicated
   users (Issue #1928)
 - Fixed parsing of the userinfo section of URIs.
