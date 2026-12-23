@@ -199,14 +199,6 @@ cupsSaveCredentials(
     // Bad arguments...
     _cupsSetError(IPP_STATUS_ERROR_INTERNAL, strerror(EINVAL), false);
   }
-  else if (!key && access(keyfile, 0) && access(ktmfile, 0))
-  {
-    // Missing key file...
-    _cupsSetError(IPP_STATUS_ERROR_INTERNAL, strerror(errno), false);
-
-    DEBUG_printf("1cupsSaveCredentials: access(\"%s\", 0)=%d", keyfile, access(keyfile, 0));
-    DEBUG_printf("1cupsSaveCredentials: access(\"%s\", 0)=%d", ktmfile, access(ktmfile, 0));
-  }
   else if (http_save_file(path, common_name, "crt", credentials))
   {
     // Certificate saved, save or rename key file as needed...
