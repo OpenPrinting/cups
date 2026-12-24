@@ -27,6 +27,7 @@ v2.4.22 - YYYY-MM-DD
 - Fixed parsing of the userinfo section of URIs.
 - Fixed `ippFindNextAttribute` with collections.
 - Fixed `ipptool` XML output with incorrect UTF-8 data from printer.
+- Fixed `httpReconnect` not resetting (de)compression state.
 
 
 v2.4.21 - 2026-12-08
