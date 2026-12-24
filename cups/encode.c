@@ -320,6 +320,7 @@ static const _ipp_option_t ipp_options[] =
   { 1, "printer-alert",		IPP_TAG_STRING,		IPP_TAG_PRINTER },
   { 1, "printer-alert-description", IPP_TAG_TEXT,	IPP_TAG_PRINTER },
   { 1, "printer-commands",	IPP_TAG_KEYWORD,	IPP_TAG_PRINTER },
+  { 0, "printer-dns-sd-name",	IPP_TAG_NAME,		IPP_TAG_PRINTER },
   { 0, "printer-error-policy",	IPP_TAG_NAME,		IPP_TAG_PRINTER },
   { 1, "printer-finisher",	IPP_TAG_STRING,		IPP_TAG_PRINTER },
   { 1, "printer-finisher-description", IPP_TAG_TEXT,	IPP_TAG_PRINTER },

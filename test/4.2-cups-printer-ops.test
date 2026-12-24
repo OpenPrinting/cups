@@ -164,6 +164,8 @@
 	# What attributes do we expect?
 	EXPECT attributes-charset
 	EXPECT attributes-natural-language
+	# The default name is only set once the DNS-SD computer name is known
+	EXPECT printer-dns-sd-name OF-TYPE name|no-value WITH-VALUE "/^Test2( @ .+)?$$/"
 }
 {
 	# The name of the test...
@@ -183,6 +185,7 @@
 	ATTR uri device-uri file:///dev/null
 	ATTR enum printer-state 3
 	ATTR boolean printer-is-accepting-jobs true
+	ATTR name printer-dns-sd-name "Test Printer Two"
 
 	# What statuses are OK?
 	STATUS successful-ok
@@ -190,6 +193,90 @@
 	# What attributes do we expect?
 	EXPECT attributes-charset
 	EXPECT attributes-natural-language
+}
+{
+	# The name of the test...
+	NAME "Set Printer Test2 DNS-SD Name Too Long"
+
+	# The operation to use
+	OPERATION set-printer-attributes
+	RESOURCE /admin/
+
+	# The attributes to send
+	GROUP operation
+	ATTR charset attributes-charset utf-8
+	ATTR language attributes-natural-language en
+	ATTR uri printer-uri $scheme://$hostname:$port/printers/Test2
+
+	GROUP printer
+	ATTR name printer-dns-sd-name "0123456789012345678901234567890123456789012345678901234567890123"
+
+	# What statuses are OK?
+	STATUS client-error-attributes-or-values-not-supported
+}
+{
+	# The name of the test...
+	NAME "Verify Printer Test2 DNS-SD Name"
+
+	# The operation to use
+	OPERATION get-printer-attributes
+	RESOURCE /
+
+	# The attributes to send
+	GROUP operation
+	ATTR charset attributes-charset utf-8
+	ATTR language attributes-natural-language en
+	ATTR uri printer-uri $scheme://$hostname:$port/printers/Test2
+	ATTR keyword requested-attributes printer-dns-sd-name,printer-settable-attributes-supported
+
+	# What statuses are OK?
+	STATUS successful-ok
+
+	# What attributes do we expect?
+	EXPECT printer-dns-sd-name OF-TYPE name WITH-VALUE "Test Printer Two"
+	EXPECT printer-settable-attributes-supported WITH-VALUE printer-dns-sd-name
+}
+{
+	# The name of the test...
+	NAME "Reset Printer Test2 DNS-SD Name"
+
+	# The operation to use
+	OPERATION set-printer-attributes
+	RESOURCE /admin/
+
+	# The attributes to send
+	GROUP operation
+	ATTR charset attributes-charset utf-8
+	ATTR language attributes-natural-language en
+	ATTR uri printer-uri $scheme://$hostname:$port/printers/Test2
+
+	GROUP printer
+	ATTR name printer-dns-sd-name ""
+
+	# What statuses are OK?
+	STATUS successful-ok
+}
+{
+	# The name of the test...
+	NAME "Verify Printer Test2 DNS-SD Name Reset"
+
+	# The operation to use
+	OPERATION get-printer-attributes
+	RESOURCE /
+
+	# The attributes to send
+	GROUP operation
+	ATTR charset attributes-charset utf-8
+	ATTR language attributes-natural-language en
+	ATTR uri printer-uri $scheme://$hostname:$port/printers/Test2
+	ATTR keyword requested-attributes printer-dns-sd-name
+
+	# What statuses are OK?
+	STATUS successful-ok
+
+	# What attributes do we expect?
+	# The default name is only set once the DNS-SD computer name is known
+	EXPECT printer-dns-sd-name OF-TYPE name|no-value WITH-VALUE "/^Test2( @ .+)?$$/"
 }
 {
 	# The name of the test...

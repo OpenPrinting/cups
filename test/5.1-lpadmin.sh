@@ -63,6 +63,23 @@ else
 fi
 echo ""
 
+echo "Set DNS-SD Service Name Test"
+echo ""
+echo "    lpadmin -p Test3 -o \"printer-dns-sd-name='Lab Printer'\""
+$runcups $VALGRIND ../systemv/lpadmin -p Test3 -o "printer-dns-sd-name='Lab Printer'" 2>&1
+if test $? != 0; then
+	echo "    FAILED"
+	exit 1
+fi
+$runcups $VALGRIND ../tools/ipptool -tv ipp://localhost:$IPP_PORT/printers/Test3 ../examples/get-printer-attributes.test 2>&1 | grep -q '^ *printer-dns-sd-name (nameWithoutLanguage) = Lab Printer$'
+if test $? != 0; then
+	echo "    FAILED (printer-dns-sd-name not set)"
+	exit 1
+else
+	echo "    PASSED"
+fi
+echo ""
+
 echo "Add a printer for cupSNMP/IPPSupplies test"
 echo ""
 echo "    lpadmin -p Test4 -E -v file:///dev/null -m drv:///sample.drv/zebra.ppd"

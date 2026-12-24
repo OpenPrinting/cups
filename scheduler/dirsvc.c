@@ -29,6 +29,7 @@ static void		dnssdErrorCB(void *cb_data, const char *message);
 static void		dnssdRegisterCallback(cups_dnssd_service_t *service, void *cb_data, cups_dnssd_flags_t flags);
 static void		dnssdRegisterPrinter(cupsd_printer_t *p);
 static void		dnssdStop(void);
+static void		dnssd_get_service_name(cupsd_printer_t *p, char *name, size_t namesize);
 
 
 /*
@@ -60,6 +61,42 @@ cupsdDeregisterPrinter(
     cupsDNSSDServiceDelete(p->dnssd);
     p->dnssd = NULL;
   }
+}
+
+
+/*
+ * 'cupsdSetDefaultDNSSDName()' - Set the default DNS-SD service name for a
+ *                                printer.
+ *
+ * The default name has the form "<printer-info> @ <computer name>", or
+ * "<printer-name> @ <computer name>" when there is no printer-info value.
+ * The name is only saved once the computer name is known.  Until then the
+ * " @ <computer name>" suffix is omitted and the saved name is cleared, so
+ * that the complete default name is saved when the printer is registered.
+ */
+
+char *					// O - Service name
+cupsdSetDefaultDNSSDName(
+    cupsd_printer_t *p,			// I - Printer
+    char            *name,		// O - Service name buffer
+    size_t          namesize)		// I - Size of service name buffer
+{
+  const char	*base = (p->info && *(p->info)) ? p->info : p->name;
+					// Base name
+
+
+  if (DNSSDComputerName)
+  {
+    snprintf(name, namesize, "%s @ %s", base, DNSSDComputerName);
+    cupsdSetString(&p->dnssd_name, name);
+  }
+  else
+  {
+    cupsCopyString(name, base, namesize);
+    cupsdClearString(&p->dnssd_name);
+  }
+
+  return (name);
 }
 
 
@@ -468,43 +505,21 @@ dnssdRegisterPrinter(
   cupsdLogMessage(CUPSD_LOG_DEBUG2, "dnssdRegisterPrinter(%s)", p->name);
 
  /*
-  * Remove the current registrations if we have them and then return if
-  * per-printer sharing was just disabled...
+  * Remove the current registrations if we have them...
   */
 
   cupsDNSSDServiceDelete(p->dnssd);
   p->dnssd = NULL;
 
-  if (!p->shared)
-    return;
-
  /*
-  * Set the registered name as needed; the registered name takes the form of
-  * "<printer-info> @ <computer name>"...
+  * Get the service name, saving the default name if needed, and then return
+  * if per-printer sharing was just disabled...
   */
 
-  if (!p->reg_name)
-  {
-    if (p->info && strlen(p->info) > 0)
-    {
-      if (DNSSDComputerName)
-	snprintf(name, sizeof(name), "%s @ %s", p->info, DNSSDComputerName);
-      else
-	cupsCopyString(name, p->info, sizeof(name));
-    }
-    else if (DNSSDComputerName)
-    {
-      snprintf(name, sizeof(name), "%s @ %s", p->name, DNSSDComputerName);
-    }
-    else
-    {
-      cupsCopyString(name, p->name, sizeof(name));
-    }
-  }
-  else
-  {
-    cupsCopyString(name, p->reg_name, sizeof(name));
-  }
+  dnssd_get_service_name(p, name, sizeof(name));
+
+  if (!p->shared)
+    return;
 
  /*
   * Register IPP and LPD...
@@ -610,6 +625,43 @@ dnssdStop(void)
   DNSSDPrinters = NULL;
 
   DNSSDPort = 0;
+}
+
+
+/*
+ * 'dnssd_get_service_name()' - Get the DNS-SD service name for a printer.
+ *
+ * The service name is the name already registered for the printer, if any,
+ * otherwise the configured "printer-dns-sd-name" value.  Printers without a
+ * configured name (created before the name was saved or before the
+ * computer name was known) get the default name, which is saved once the
+ * computer name is known.
+ */
+
+static void
+dnssd_get_service_name(
+    cupsd_printer_t *p,			// I - Printer
+    char            *name,		// O - Service name buffer
+    size_t          namesize)		// I - Size of service name buffer
+{
+  if (p->reg_name)
+  {
+    // Keep the name we registered (possibly renamed after a collision)...
+    cupsCopyString(name, p->reg_name, namesize);
+  }
+  else if (p->dnssd_name)
+  {
+    // Use the configured name...
+    cupsCopyString(name, p->dnssd_name, namesize);
+  }
+  else
+  {
+    // Use the default name, which is saved once the computer name is known...
+    cupsdSetDefaultDNSSDName(p, name, namesize);
+
+    if (p->dnssd_name)
+      cupsdMarkDirty((p->type & CUPS_PTYPE_CLASS) ? CUPSD_DIRTY_CLASSES : CUPSD_DIRTY_PRINTERS);
+  }
 }
 
 
