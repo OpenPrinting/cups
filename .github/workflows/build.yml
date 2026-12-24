@@ -25,7 +25,7 @@ jobs:
     - name: Show Ubuntu version
       run: cat /etc/os-release | grep PRETTY_NAME | awk -F '=' '{print $2}'
     - name: Update build environment
-      run: sudo apt-get update --fix-missing -y && sudo apt-get upgrade --fix-missing -y
+      run: sudo apt-get update --fix-missing -y
     - name: Install prerequisites
       run: sudo apt-get install -y avahi-daemon ca-certificates libavahi-client-dev libssl-dev libpam-dev libusb-1.0-0-dev zlib1g-dev
     - name: Configure CUPS
