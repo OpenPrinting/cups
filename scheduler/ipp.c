@@ -121,6 +121,7 @@ static void	stop_printer(cupsd_client_t *con, ipp_attribute_t *uri);
 static void	url_encode_attr(ipp_attribute_t *attr, char *buffer, size_t bufsize);
 static char	*url_encode_string(const char *s, char *buffer, size_t bufsize);
 static int	user_allowed(cupsd_printer_t *p, const char *username);
+static int	validate_description(cupsd_client_t *con);
 static void	validate_job(cupsd_client_t *con, ipp_attribute_t *uri);
 static int	validate_name(const char *name);
 static int	validate_user(cupsd_job_t *job, cupsd_client_t *con, const char *owner, char *username, size_t userlen);
@@ -825,6 +826,13 @@ add_class(cupsd_client_t  *con,		/* I - Client connection */
 		    uri->values[0].string.text);
     return;
   }
+
+ /*
+  * Are the description attributes valid?
+  */
+
+  if (!validate_description(con))
+    return;
 
  /*
   * See if the class already exists; if not, create a new class...
@@ -2275,6 +2283,13 @@ add_printer(cupsd_client_t  *con,	/* I - Client connection */
 		    uri->values[0].string.text);
     return;
   }
+
+ /*
+  * Are the description attributes valid?
+  */
+
+  if (!validate_description(con))
+    return;
 
  /*
   * See if the printer already exists; if not, create a new printer...
@@ -5736,6 +5751,13 @@ create_local_printer(
     send_http_error(con, status, NULL);
     return;
   }
+
+ /*
+  * Are the description attributes valid?
+  */
+
+  if (!validate_description(con))
+    return;
 
  /*
   * Grab needed attributes...
@@ -11152,6 +11174,13 @@ set_printer_attrs(cupsd_client_t  *con,	/* I - Client connection */
   }
 
  /*
+  * Are the description attributes valid?
+  */
+
+  if (!validate_description(con))
+    return;
+
+ /*
   * Return a list of attributes that can be set via Set-Printer-Attributes.
   */
 
@@ -11405,6 +11434,13 @@ set_printer_defaults(
 
     if (printer->temporary)
       goto temporary_printer;
+
+    if (!ippValidateAttribute(attr))
+    {
+      send_ipp_status(con, IPP_STATUS_ERROR_ATTRIBUTES_OR_VALUES, _("Bad '%s' value."), attr->name);
+      ippAddOutOfBand(con->response, IPP_TAG_UNSUPPORTED_GROUP, IPP_TAG_UNSUPPORTED_VALUE, attr->name);
+      return (0);
+    }
 
    /*
     * OK, anything else must be a user-defined default...
@@ -11805,6 +11841,40 @@ user_allowed(cupsd_printer_t *p,	/* I - Printer or class */
   }
 
   return ((name != NULL) != p->deny_users);
+}
+
+
+/*
+ * 'validate_description()' - Validate the printer description attributes in a request.
+ */
+
+static int				/* O - 1 if valid, 0 if not */
+validate_description(
+    cupsd_client_t *con)		/* I - Client connection */
+{
+  size_t		i;		/* Looping var */
+  ipp_attribute_t	*attr;		/* Current attribute */
+  static const char * const names[] =	/* Stored description attributes */
+  {
+    "printer-geo-location",
+    "printer-info",
+    "printer-location",
+    "printer-organization",
+    "printer-organizational-unit"
+  };
+
+
+  for (i = 0; i < (sizeof(names) / sizeof(names[0])); i ++)
+  {
+    if ((attr = ippFindAttribute(con->request, names[i], IPP_TAG_ZERO)) != NULL && !ippValidateAttribute(attr))
+    {
+      send_ipp_status(con, IPP_STATUS_ERROR_ATTRIBUTES_OR_VALUES, _("Bad '%s' value."), names[i]);
+      ippAddOutOfBand(con->response, IPP_TAG_UNSUPPORTED_GROUP, IPP_TAG_UNSUPPORTED_VALUE, names[i]);
+      return (0);
+    }
+  }
+
+  return (1);
 }
 
 
