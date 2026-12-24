@@ -1767,7 +1767,7 @@ cups_raster_update(cups_raster_t *r)	// I - Raster stream
 {
   int		ret = 1;		// Return value
   unsigned	bytesPerLine;		// Expected bytes per line
-  bool		padded;			// Chunked pixels with padding bits?
+  unsigned	bitsPerPixel;		// Expected bits per pixel
 
 
   if (r->sync == CUPS_RASTER_SYNCv1 || r->sync == CUPS_RASTER_REVSYNCv1 ||
@@ -1883,11 +1883,28 @@ cups_raster_update(cups_raster_t *r)	// I - Raster stream
     ret = 0;
   }
 
-  // cupsRasterInterpretPPD pads chunked RGB/CMY/YMC below 8 bits to 4 values per
-  // pixel and 1-bit KCMYcm to 8 bits per pixel...
-  padded = ((r->header.cupsColorSpace == CUPS_CSPACE_RGB || r->header.cupsColorSpace == CUPS_CSPACE_CMY || r->header.cupsColorSpace == CUPS_CSPACE_YMC) && r->header.cupsBitsPerColor < 8 && r->header.cupsBitsPerPixel == (4 * r->header.cupsBitsPerColor)) || (r->header.cupsColorSpace == CUPS_CSPACE_KCMYcm && r->header.cupsBitsPerColor == 1 && r->header.cupsBitsPerPixel == 8);
+  if (r->header.cupsColorOrder == CUPS_ORDER_CHUNKED && r->header.cupsNumColors == 3 && r->header.cupsBitsPerColor < 8)
+  {
+    // Pack as if there are 4 colors per pixel...
+    bitsPerPixel = 4 * r->header.cupsBitsPerColor;
+  }
+  else if (r->header.cupsColorOrder == CUPS_ORDER_CHUNKED && r->header.cupsColorSpace == CUPS_CSPACE_KCMYcm && r->header.cupsBitsPerColor == 1)
+  {
+    // Pack 6 colors into 8 bits...
+    bitsPerPixel = 8;
+  }
+  else if (r->header.cupsColorOrder == CUPS_ORDER_CHUNKED)
+  {
+    // Pack N colors per pixel...
+    bitsPerPixel = r->header.cupsNumColors * r->header.cupsBitsPerColor;
+  }
+  else
+  {
+    // Single color/plane per line...
+    bitsPerPixel = r->header.cupsBitsPerColor;
+  }
 
-  if ((r->header.cupsColorOrder != CUPS_ORDER_CHUNKED && r->header.cupsBitsPerPixel != r->header.cupsBitsPerColor) || (r->header.cupsColorOrder == CUPS_ORDER_CHUNKED && r->header.cupsBitsPerPixel != (r->header.cupsBitsPerColor * r->header.cupsNumColors) && !padded))
+  if (r->header.cupsBitsPerPixel != bitsPerPixel)
   {
     _cupsRasterAddError("Invalid bits per pixel %u.", r->header.cupsBitsPerPixel);
     ret = 0;
