@@ -1844,9 +1844,7 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
 
   attr = ippFindAttribute(job->attrs, "job-originating-user-name", IPP_TAG_NAME);
 
-  if (con->realname[0])
-    cupsdSetString(&job->username, con->realname);
-  else if (con->username[0])
+  if (con->username[0])
     cupsdSetString(&job->username, con->username);
   else if (attr)
     cupsdSetString(&job->username, attr->values[0].string.text);
@@ -1854,7 +1852,7 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
     cupsdSetString(&job->username, "anonymous");
 
   if (!attr)
-    ippAddString(job->attrs, IPP_TAG_JOB, IPP_TAG_NAME, "job-originating-user-name", NULL, job->username);
+    ippAddString(job->attrs, IPP_TAG_JOB, IPP_TAG_NAME, "job-originating-user-name", NULL, con->type == CUPSD_AUTH_BEARER && con->realname[0] ? con->realname : job->username);
 
   cupsdLogClient(con, CUPSD_LOG_DEBUG2, "add_job: job-originating-user-name='%s'", job->username);
 
@@ -8321,9 +8319,7 @@ get_username(cupsd_client_t *con)	/* I - Connection */
   ipp_attribute_t	*attr;		/* Attribute */
 
 
-  if (con->realname[0])
-    return (con->realname);
-  else if (con->username[0])
+  if (con->username[0])
     return (con->username);
   else if ((attr = ippFindAttribute(con->request, "requesting-user-name",
                                     IPP_TAG_NAME)) != NULL)
