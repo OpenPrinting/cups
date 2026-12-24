@@ -89,6 +89,8 @@
 /filter/rastertohp
 /filter/rastertolabel
 /filter/rastertopwg
+/filter/rastertopwg-static
+/filter/testrastertopwg
 /locale/checkpo
 /locale/po2strings
 /locale/strings2po

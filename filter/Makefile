@@ -21,9 +21,13 @@ TARGETS	=	\
 		rastertolabel \
 		rastertopwg
 
+UNITTARGETS =	\
+		rastertopwg-static \
+		testrastertopwg
+
 OBJS	=	commandtops.o gziptoany.o common.o pstops.o \
 		rastertoepson.o rastertohp.o rastertolabel.o \
-		rastertopwg.o
+		rastertopwg.o testrastertopwg.o
 
 
 #
@@ -44,7 +48,16 @@ libs:
 # Make unit tests...
 #
 
-unittests:
+unittests:	$(UNITTARGETS)
+
+
+#
+# Run unit tests...
+#
+
+test:	unittests
+	echo Running rastertopwg filter tests...
+	./testrastertopwg 2>test.log
 
 
 #
@@ -52,7 +65,7 @@ unittests:
 #
 
 clean:
-	$(RM) $(OBJS) $(TARGETS)
+	$(RM) $(OBJS) $(TARGETS) $(UNITTARGETS)
 
 
 #
@@ -221,6 +234,16 @@ rastertopwg:	rastertopwg.o ../cups/$(LIBCUPS)
 rastertopwg-static:	rastertopwg.o ../cups/$(LIBCUPSSTATIC)
 	echo Linking $@...
 	$(LD_CC) $(ALL_LDFLAGS) -o $@ rastertopwg.o $(LINKCUPSSTATIC)
+	$(CODE_SIGN) -s "$(CODE_SIGN_IDENTITY)" $@
+
+
+#
+# testrastertopwg (dependency on static CUPS library is intentional)
+#
+
+testrastertopwg:	testrastertopwg.o ../cups/$(LIBCUPSSTATIC)
+	echo Linking $@...
+	$(LD_CC) $(ARCHFLAGS) $(ALL_LDFLAGS) -o $@ testrastertopwg.o $(LINKCUPSSTATIC)
 	$(CODE_SIGN) -s "$(CODE_SIGN_IDENTITY)" $@
 
 
