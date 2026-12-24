@@ -94,6 +94,19 @@
 
 
 /*
+ * Local types...
+ */
+
+typedef struct cupsd_optbuf_s		/**** Options string buffer ****/
+{
+  char		*data;			/* Options string */
+  size_t	length,			/* Length of string without trailing nul */
+		size;			/* Allocated size of buffer */
+  bool		error;			/* Did we run out of memory? */
+} cupsd_optbuf_t;
+
+
+/*
  * Local globals...
  */
 
@@ -110,6 +123,8 @@ static mime_filter_t	gziptoany_filter =
  * Local functions...
  */
 
+static void	append_options(cupsd_optbuf_t *options, const char *s,
+		               size_t slen);
 static int	compare_active_jobs(void *first, void *second, void *data);
 static int	compare_completed_jobs(void *first, void *second, void *data);
 static int	compare_jobs(void *first, void *second, void *data);
@@ -119,7 +134,6 @@ static void	free_job_history(cupsd_job_t *job);
 static char	*get_options(cupsd_job_t *job, int banner_page, char *copies,
 		             size_t copies_size, char *title,
 			     size_t title_size);
-static size_t	ipp_length(ipp_t *ipp);
 static void	load_job_cache(const char *filename);
 static void	load_next_job_id(const char *filename);
 static void	load_request_root(void);
@@ -2923,6 +2937,51 @@ cupsdUpdateJobs(void)
 
 
 /*
+ * 'append_options()' - Append characters to an options string.
+ *
+ * The buffer is expanded as needed.  If that fails, the "error" member is set
+ * and the string is left as-is.
+ */
+
+static void
+append_options(cupsd_optbuf_t *options,	/* I - Options string buffer */
+               const char     *s,	/* I - Characters to append */
+               size_t         slen)	/* I - Number of characters */
+{
+  if (options->error)
+    return;
+
+  if (slen >= (options->size - options->length))
+  {
+   /*
+    * Need more room for the characters and trailing nul, so (at least) double
+    * the size of the buffer...
+    */
+
+    char	*data = NULL;		/* New buffer */
+    size_t	size = 2 * options->size + slen + 1;
+					/* New size of buffer */
+
+    if (options->size < (SIZE_MAX / 4) && slen < (SIZE_MAX / 4))
+      data = realloc(options->data, size);
+
+    if (!data)
+    {
+      options->error = true;
+      return;
+    }
+
+    options->data = data;
+    options->size = size;
+  }
+
+  memcpy(options->data + options->length, s, slen);
+  options->length += slen;
+  options->data[options->length] = '\0';
+}
+
+
+/*
  * 'compare_active_jobs()' - Compare the job IDs and priorities of two jobs.
  */
 
@@ -3670,9 +3729,8 @@ get_options(cupsd_job_t *job,		/* I - Job */
 	    size_t      title_size)	/* I - Size of title buffer */
 {
   int			i;		/* Looping var */
-  size_t		newlength;	/* New option buffer length */
-  char			*optptr,	/* Pointer to options */
-			*valptr;	/* Pointer in value string */
+  char			*valptr,	/* Pointer in value string */
+			value[64];	/* Formatted value */
   ipp_attribute_t	*attr;		/* Current attribute */
   _ppd_cache_t		*pc;		/* PPD cache and mapping data */
   int			num_pwgppds;	/* Number of PWG->PPD options */
@@ -3684,8 +3742,8 @@ get_options(cupsd_job_t *job,		/* I - Job */
 			print_quality;	/* Print quality (if any) */
   const char		*ppd;		/* PPD option choice */
   int			exact;		/* Did we get an exact match? */
-  static char		*options = NULL;/* Full list of options */
-  static size_t		optlength = 0;	/* Length of option buffer */
+  static cupsd_optbuf_t	options = { NULL, 0, 0, false };
+					/* Full list of options */
 
 
  /*
@@ -3971,44 +4029,14 @@ get_options(cupsd_job_t *job,		/* I - Job */
   }
 
  /*
-  * Figure out how much room we need...
-  */
-
-  newlength = ipp_length(job->attrs);
-
-  for (i = num_pwgppds, pwgppd = pwgppds; i > 0; i --, pwgppd ++)
-    newlength += 1 + strlen(pwgppd->name) + 1 + strlen(pwgppd->value);
-
- /*
-  * Then allocate/reallocate the option buffer as needed...
-  */
-
-  if (newlength > optlength || !options)
-  {
-    if (!options)
-      optptr = malloc(newlength);
-    else
-      optptr = realloc(options, newlength);
-
-    if (!optptr)
-    {
-      cupsdLogJob(job, CUPSD_LOG_CRIT,
-		  "Unable to allocate " CUPS_LLFMT " bytes for option buffer.",
-		  CUPS_LLCAST newlength);
-      return (NULL);
-    }
-
-    options   = optptr;
-    optlength = newlength;
-  }
-
- /*
   * Now loop through the attributes and convert them to the textual
   * representation used by the filters...
   */
 
-  optptr  = options;
-  *optptr = '\0';
+  options.length = 0;
+  options.error  = false;
+
+  append_options(&options, "", 0);
 
   snprintf(title, title_size, "%s-%d", job->printer->name, job->id);
   cupsCopyString(copies, "1", copies_size);
@@ -4088,53 +4116,52 @@ get_options(cupsd_job_t *job,		/* I - Job */
       * Otherwise add them to the list...
       */
 
-      if (optptr > options)
-	cupsConcatString(optptr, " ", optlength - (size_t)(optptr - options));
+      if (options.length > 0)
+	append_options(&options, " ", 1);
 
       if (attr->value_tag != IPP_TAG_BOOLEAN)
       {
-	cupsConcatString(optptr, attr->name, optlength - (size_t)(optptr - options));
-	cupsConcatString(optptr, "=", optlength - (size_t)(optptr - options));
+	append_options(&options, attr->name, strlen(attr->name));
+	append_options(&options, "=", 1);
       }
 
       for (i = 0; i < attr->num_values; i ++)
       {
 	if (i)
-	  cupsConcatString(optptr, ",", optlength - (size_t)(optptr - options));
-
-	optptr += strlen(optptr);
+	  append_options(&options, ",", 1);
 
 	switch (attr->value_tag)
 	{
 	  case IPP_TAG_INTEGER :
 	  case IPP_TAG_ENUM :
-	      snprintf(optptr, optlength - (size_t)(optptr - options),
-	               "%d", attr->values[i].integer);
+	      snprintf(value, sizeof(value), "%d", attr->values[i].integer);
+	      append_options(&options, value, strlen(value));
 	      break;
 
 	  case IPP_TAG_BOOLEAN :
 	      if (!attr->values[i].boolean)
-		cupsConcatString(optptr, "no", optlength - (size_t)(optptr - options));
+		append_options(&options, "no", 2);
 
-	      cupsConcatString(optptr, attr->name, optlength - (size_t)(optptr - options));
+	      append_options(&options, attr->name, strlen(attr->name));
 	      break;
 
 	  case IPP_TAG_RANGE :
 	      if (attr->values[i].range.lower == attr->values[i].range.upper)
-		snprintf(optptr, optlength - (size_t)(optptr - options) - 1,
-	        	 "%d", attr->values[i].range.lower);
+		snprintf(value, sizeof(value), "%d", attr->values[i].range.lower);
               else
-		snprintf(optptr, optlength - (size_t)(optptr - options) - 1,
-	        	 "%d-%d", attr->values[i].range.lower,
+		snprintf(value, sizeof(value), "%d-%d",
+		         attr->values[i].range.lower,
 			 attr->values[i].range.upper);
+	      append_options(&options, value, strlen(value));
 	      break;
 
 	  case IPP_TAG_RESOLUTION :
-	      snprintf(optptr, optlength - (size_t)(optptr - options) - 1,
-	               "%dx%d%s", attr->values[i].resolution.xres,
+	      snprintf(value, sizeof(value), "%dx%d%s",
+	               attr->values[i].resolution.xres,
 		       attr->values[i].resolution.yres,
 		       attr->values[i].resolution.units == IPP_RES_PER_INCH ?
 			   "dpi" : "dpcm");
+	      append_options(&options, value, strlen(value));
 	      break;
 
           case IPP_TAG_STRING :
@@ -4153,28 +4180,26 @@ get_options(cupsd_job_t *job,		/* I - Job */
 		  * Encode this string as hex characters...
 		  */
 
-                  *optptr++ = '<';
+                  append_options(&options, "<", 1);
 
 		  for (valptr = attr->values[i].unknown.data, length = attr->values[i].unknown.length; length > 0; valptr ++, length --)
 		  {
-		    snprintf(optptr, optlength - (size_t)(optptr - options) - 1, "%02X", *valptr & 255);
-		    optptr += 2;
+		    snprintf(value, sizeof(value), "%02X", *valptr & 255);
+		    append_options(&options, value, 2);
 		  }
 
-                  *optptr++ = '>';
+                  append_options(&options, ">", 1);
 		}
 		else
 		{
-		  for (valptr = attr->values[i].unknown.data, length = attr->values[i].unknown.length; length > 0; length --)
+		  for (valptr = attr->values[i].unknown.data, length = attr->values[i].unknown.length; length > 0; valptr ++, length --)
 		  {
 		    if (strchr(" \t\n\\\'\"", *valptr))
-		      *optptr++ = '\\';
-		    *optptr++ = *valptr++;
+		      append_options(&options, "\\", 1);
+		    append_options(&options, valptr, 1);
 		  }
 		}
 	      }
-
-	      *optptr = '\0';
 	      break;
 
 	  case IPP_TAG_TEXT :
@@ -4196,8 +4221,7 @@ get_options(cupsd_job_t *job,		/* I - Job */
 	          * Escape whitespace...
 	          */
 
-	          *optptr++ = '\\';
-	          *optptr++ = ' ';
+	          append_options(&options, "\\ ", 2);
 	        }
 	        else if ((*valptr & 255) >= ' ' && *valptr != 0x7f)
 	        {
@@ -4206,20 +4230,16 @@ get_options(cupsd_job_t *job,		/* I - Job */
 	          */
 
 	          if (strchr("\\\'\"", *valptr))
-		    *optptr++ = '\\';
-		  *optptr++ = *valptr;
+		    append_options(&options, "\\", 1);
+		  append_options(&options, valptr, 1);
 		}
 	      }
-
-	      *optptr = '\0';
 	      break;
 
           default :
 	      break; /* anti-compiler-warning-code */
 	}
       }
-
-      optptr += strlen(optptr);
     }
   }
 
@@ -4229,12 +4249,10 @@ get_options(cupsd_job_t *job,		/* I - Job */
 
   for (i = num_pwgppds, pwgppd = pwgppds; i > 0; i --, pwgppd ++)
   {
-    *optptr++ = ' ';
-    cupsCopyString(optptr, pwgppd->name, optlength - (size_t)(optptr - options));
-    optptr += strlen(optptr);
-    *optptr++ = '=';
-    cupsCopyString(optptr, pwgppd->value, optlength - (size_t)(optptr - options));
-    optptr += strlen(optptr);
+    append_options(&options, " ", 1);
+    append_options(&options, pwgppd->name, strlen(pwgppd->name));
+    append_options(&options, "=", 1);
+    append_options(&options, pwgppd->value, strlen(pwgppd->value));
   }
 
   cupsFreeOptions(num_pwgppds, pwgppds);
@@ -4243,130 +4261,13 @@ get_options(cupsd_job_t *job,		/* I - Job */
   * Return the options string...
   */
 
-  return (options);
-}
-
-
-/*
- * 'ipp_length()' - Compute the size of the buffer needed to hold
- *		    the textual IPP attributes.
- */
-
-static size_t				/* O - Size of attribute buffer */
-ipp_length(ipp_t *ipp)			/* I - IPP request */
-{
-  size_t		bytes; 		/* Number of bytes */
-  int			i;		/* Looping var */
-  ipp_attribute_t	*attr;		/* Current attribute */
-
-
- /*
-  * Loop through all attributes...
-  */
-
-  bytes = 1;
-
-  for (attr = ipp->attrs; attr != NULL; attr = attr->next)
+  if (options.error)
   {
-   /*
-    * Add space for a leading space and commas between each value.
-    * For the first attribute, the leading space isn't used, so the
-    * extra byte can be used as the nul terminator...
-    */
-
-    bytes ++;				/* " " separator */
-    bytes += (size_t)attr->num_values;	/* "," separators */
-
-   /*
-    * Boolean attributes appear as "foo,nofoo,foo,nofoo", while
-    * other attributes appear as "foo=value1,value2,...,valueN".
-    */
-
-    if (attr->value_tag != IPP_TAG_BOOLEAN)
-      bytes += strlen(attr->name);
-    else
-      bytes += (size_t)attr->num_values * strlen(attr->name);
-
-   /*
-    * Now add the size required for each value in the attribute...
-    */
-
-    switch (attr->value_tag)
-    {
-      case IPP_TAG_INTEGER :
-      case IPP_TAG_ENUM :
-         /*
-	  * Minimum value of a signed integer is -2147483647, or 11 digits.
-	  */
-
-	  bytes += (size_t)attr->num_values * 11;
-	  break;
-
-      case IPP_TAG_BOOLEAN :
-         /*
-	  * Add two bytes for each false ("no") value...
-	  */
-
-          for (i = 0; i < attr->num_values; i ++)
-	    if (!attr->values[i].boolean)
-	      bytes += 2;
-	  break;
-
-      case IPP_TAG_RANGE :
-         /*
-	  * A range is two signed integers separated by a hyphen, or
-	  * 23 characters max.
-	  */
-
-	  bytes += (size_t)attr->num_values * 23;
-	  break;
-
-      case IPP_TAG_RESOLUTION :
-         /*
-	  * A resolution is two signed integers separated by an "x" and
-	  * suffixed by the units, or 27 characters max.
-	  */
-
-	  bytes += (size_t)attr->num_values * 27;
-	  break;
-
-      case IPP_TAG_STRING :
-         /*
-	  * Octet strings can contain characters that need quoting.  We need
-	  * at least 2 * len + 2 characters to cover the quotes and any
-	  * backslashes in the string.
-	  */
-
-          for (i = 0; i < attr->num_values; i ++)
-	    bytes += 2 * (size_t)attr->values[i].unknown.length + 2;
-	  break;
-
-      case IPP_TAG_TEXT :
-      case IPP_TAG_NAME :
-      case IPP_TAG_TEXTLANG :
-      case IPP_TAG_NAMELANG :
-      case IPP_TAG_MIMETYPE :
-      case IPP_TAG_KEYWORD :
-      case IPP_TAG_CHARSET :
-      case IPP_TAG_LANGUAGE :
-      case IPP_TAG_URI :
-      case IPP_TAG_URISCHEME :
-         /*
-	  * Strings can contain characters that need quoting.  We need
-	  * at least 2 * len + 2 characters to cover the quotes and
-	  * any backslashes in the string.
-	  */
-
-          for (i = 0; i < attr->num_values; i ++)
-	    bytes += 2 * strlen(attr->values[i].string.text) + 2;
-	  break;
-
-       default :
-	  break; /* anti-compiler-warning-code */
-    }
+    cupsdLogJob(job, CUPSD_LOG_CRIT, "Unable to allocate memory for option buffer.");
+    return (NULL);
   }
 
-  return (bytes);
+  return (options.data);
 }
 
 
