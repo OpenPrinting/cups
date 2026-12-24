@@ -5481,6 +5481,13 @@ create_local_bg_thread(
 
       cupsdLogMessage(CUPSD_LOG_DEBUG, "%s: Re-sending Get-Printer-Attributes request using IPP/1.1.", printer->name);
     }
+    else if (status >= IPP_STATUS_ERROR_BAD_REQUEST)
+    {
+      ippDelete(response);
+      response = NULL;
+
+      break;
+    }
   }
   while (response == NULL);
 
