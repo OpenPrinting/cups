@@ -1553,7 +1553,8 @@ show_printers(const char  *printers,	/* I - Destinations */
 		*description,		/* Description of printer */
 		*location,		/* Location of printer */
 		*make_model,		/* Make and model of printer */
-		*uri;			/* URI of printer */
+		*uri,			/* URI of printer */
+		*errpolicy;		/* Printer error policy */
   ipp_attribute_t *allowed,		/* requesting-user-name-allowed */
 		*denied;		/* requestint-user-name-denied */
   ipp_pstate_t	pstate;			/* Printer state */
@@ -1577,7 +1578,8 @@ show_printers(const char  *printers,	/* I - Destinations */
 		  "printer-make-and-model",
 		  "printer-uri-supported",
 		  "requesting-user-name-allowed",
-		  "requesting-user-name-denied"
+		  "requesting-user-name-denied",
+		  "printer-error-policy"
 		};
   static const char *jattrs[] =		/* Attributes we need for jobs... */
 		{
@@ -1672,6 +1674,7 @@ show_printers(const char  *printers,	/* I - Destinations */
       jobid       = 0;
       allowed     = NULL;
       denied      = NULL;
+      errpolicy   = NULL;
 
       while (attr != NULL && attr->group_tag == IPP_TAG_PRINTER)
       {
@@ -1711,6 +1714,10 @@ show_printers(const char  *printers,	/* I - Destinations */
         else if (!strcmp(attr->name, "requesting-user-name-denied") &&
 	         attr->value_tag == IPP_TAG_NAME)
 	  denied = attr;
+        else if (!strcmp(attr->name, "printer-error-policy") &&
+	         (attr->value_tag == IPP_TAG_NAME ||
+	          attr->value_tag == IPP_TAG_KEYWORD))
+	  errpolicy = attr->values[0].string.text;
 
         attr = attr->next;
       }
@@ -1880,8 +1887,8 @@ show_printers(const char  *printers,	/* I - Destinations */
 			      cg->sysconfig, printer);
           }
 	  _cupsLangPuts(stdout, _("\tOn fault: no alert"));
-	  _cupsLangPuts(stdout, _("\tAfter fault: continue"));
-	      /* TODO update to use printer-error-policy */
+	  _cupsLangPrintf(stdout, _("\tAfter fault: %s"),
+	                  errpolicy ? errpolicy : "continue");
           if (allowed)
 	  {
 	    _cupsLangPuts(stdout, _("\tUsers allowed:"));
@@ -1999,8 +2006,8 @@ show_printers(const char  *printers,	/* I - Destinations */
 				  cg->sysconfig, printer);
               }
 	      _cupsLangPuts(stdout, _("\tOn fault: no alert"));
-	      _cupsLangPuts(stdout, _("\tAfter fault: continue"));
-		  /* TODO update to use printer-error-policy */
+	      _cupsLangPrintf(stdout, _("\tAfter fault: %s"),
+	                      errpolicy ? errpolicy : "continue");
               if (allowed)
 	      {
 		_cupsLangPuts(stdout, _("\tUsers allowed:"));
