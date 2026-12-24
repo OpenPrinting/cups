@@ -498,6 +498,21 @@ httpConnectAgain(http_t *http,		// I - HTTP connection
   }
 
   // Reset all state (except fields, which may be reused)...
+  if (http->stream)
+  {
+    if (http->coding == _HTTP_CODING_DEFLATE || http->coding == _HTTP_CODING_GZIP)
+      deflateEnd((z_stream *)http->stream);
+    else
+      inflateEnd((z_stream *)http->stream);
+
+    free(http->stream);
+    http->stream = NULL;
+  }
+
+  free(http->sbuffer);
+  http->sbuffer = NULL;
+
+  http->coding          = _HTTP_CODING_IDENTITY;
   http->state           = HTTP_STATE_WAITING;
   http->version         = HTTP_VERSION_1_1;
   http->keep_alive      = HTTP_KEEPALIVE_OFF;
