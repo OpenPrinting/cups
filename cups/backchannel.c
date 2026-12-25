@@ -60,7 +60,7 @@ cupsBackChannelRead(char   *buffer,	/* I - Buffer to read into */
     else
       status = select(4, &input, NULL, NULL, &tval);
   }
-  while (status < 0 && errno != EINTR && errno != EAGAIN);
+  while (status < 0 && (errno == EINTR || errno == EAGAIN));
 
   if (status <= 0)
     return (-1);			/* Timeout! */
@@ -122,7 +122,7 @@ cupsBackChannelWrite(
       else
 	status = select(4, NULL, &output, NULL, &tval);
     }
-    while (status < 0 && errno != EINTR && errno != EAGAIN);
+    while (status < 0 && (errno == EINTR || errno == EAGAIN));
 
     if (status <= 0)
       return (-1);			/* Timeout! */
