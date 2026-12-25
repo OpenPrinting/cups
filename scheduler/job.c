@@ -2112,7 +2112,8 @@ cupsdMoveJob(cupsd_job_t     *job,	/* I - Job */
              cupsd_printer_t *p)	/* I - Destination printer or class */
 {
   ipp_attribute_t	*attr;		/* job-printer-uri attribute */
-  const char		*olddest;	/* Old destination */
+  char			olddest[IPP_MAX_NAME];
+					/* Old destination */
   cupsd_printer_t	*oldp;		/* Old pointer */
 
 
@@ -2127,7 +2128,7 @@ cupsdMoveJob(cupsd_job_t     *job,	/* I - Job */
   * Get the old destination...
   */
 
-  olddest = job->dest;
+  cupsCopyString(olddest, job->dest ? job->dest : "", sizeof(olddest));
 
   if (job->printer)
     oldp = job->printer;
