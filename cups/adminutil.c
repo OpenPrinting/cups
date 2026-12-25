@@ -218,7 +218,7 @@ cupsAdminGetServerSettings(
 		debug_logging = 0;	/* LogLevel debug set? */
     int		linenum = 0,		/* Line number in file */
 		in_location = 0,	/* In a location section? */
-		in_policy = 0,		/* In a policy section? */
+		in_policy = 0,		/* In a policy section? (1 = default, -1 = other) */
 		in_cancel_job = 0,	/* In a cancel-job section? */
 		in_admin_location = 0;	/* In the /admin location? */
 
@@ -270,15 +270,15 @@ cupsAdminGetServerSettings(
       {
 	debug_logging = !_cups_strncasecmp(value, "debug", 5);
       }
-      else if (!_cups_strcasecmp(line, "<Policy") && value && !_cups_strcasecmp(value, "default"))
+      else if (!_cups_strcasecmp(line, "<Policy") && value)
       {
-	in_policy = 1;
+	in_policy = !_cups_strcasecmp(value, "default") ? 1 : -1;
       }
       else if (!_cups_strcasecmp(line, "</Policy>"))
       {
 	in_policy = 0;
       }
-      else if (!_cups_strcasecmp(line, "<Limit") && in_policy && value)
+      else if (!_cups_strcasecmp(line, "<Limit") && in_policy > 0 && value)
       {
        /*
 	* See if the policy limit is for the Cancel-Job operation...
