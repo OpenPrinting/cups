@@ -1760,6 +1760,7 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
 	send_ipp_status(con, IPP_STATUS_ERROR_CONFLICTING,
 			_("The \"%s\" attribute is required for print jobs."),
 			mandatory);
+	ippDelete(job_attrs);
 	return (NULL);
       }
     }
@@ -1820,6 +1821,7 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
   if ((job = cupsdAddJob(priority, printer->name)) == NULL)
   {
     send_ipp_status(con, IPP_STATUS_ERROR_INTERNAL, _("Unable to add job for destination \"%s\"."), printer->name);
+    ippDelete(job_attrs);
     return (NULL);
   }
 
