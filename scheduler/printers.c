@@ -2003,19 +2003,12 @@ cupsdSetPrinterAttr(
     const char      *name,		/* I - Attribute name */
     const char      *value)		/* I - Attribute value string */
 {
-  ipp_t			*newattrs;	/* New attribute */
-  ipp_attribute_t	*attr,		/* Attribute */
-			*oldattr;	/* Old attribute */
+  ipp_attribute_t	*attr;		/* Attribute */
   int			i,		/* Looping var */
-			count,		/* Number of values */
-			valid = 1;	/* Are the values valid? */
-  long			ivalue,		/* Integer value */
-			min_value;	/* Minimum integer value */
+			count;		/* Number of values */
   char			*temp,		/* Temporary copy of value string */
-			**values,	/* Values */
 			*ptr,		/* Pointer into value */
 			*start,		/* Start of value */
-			*end,		/* End of integer value */
 			quote;		/* Quote character */
   ipp_tag_t		value_tag;	/* Value tag for this attribute */
 
@@ -2028,6 +2021,43 @@ cupsdSetPrinterAttr(
   {
     cupsdLogPrinter(p, CUPSD_LOG_ERROR, "Ignoring empty \"%s\" attribute", name);
     return;
+  }
+
+ /*
+  * Don't allow bad marker-types keywords, which may be quoted...
+  */
+
+  if (!strcmp(name, "marker-types"))
+  {
+    const char	*vptr = value,		/* Pointer into value */
+		*vstart;		/* Start of keyword */
+    char	vquote;			/* Quote character, if any */
+    int		vgood = 0;		/* Is the value good? */
+
+    do
+    {
+      if ((vquote = *vptr) == '\"' || vquote == '\'')
+        vptr ++;
+      else
+        vquote = '\0';
+
+      for (vstart = vptr; *vptr && (isalnum(*vptr & 255) || strchr("-._", *vptr)); vptr ++);
+
+      if (vptr == vstart || (vquote && *vptr != vquote))
+        break;
+
+      if (vquote)
+        vptr ++;
+
+      vgood = !*vptr;
+    }
+    while (*vptr++ == ',');
+
+    if (!vgood)
+    {
+      cupsdLogPrinter(p, CUPSD_LOG_ERROR, "Ignoring bad \"%s\" value \"%s\".", name, value);
+      return;
+    }
   }
 
  /*
@@ -2061,77 +2091,51 @@ cupsdSetPrinterAttr(
   }
 
  /*
-  * Split the values, removing any quotes...
+  * Then add or update the attribute as needed...
   */
-
-  if ((values = calloc((size_t)count, sizeof(char *))) == NULL)
-  {
-    free(temp);
-    cupsdLogPrinter(p, CUPSD_LOG_ERROR, "Unable to allocate memory for printer attribute (%d values)", count);
-    return;
-  }
-
-  for (i = 0, quote = '\0', ptr = temp; i < count; i ++)
-  {
-    for (start = ptr; *ptr; ptr ++)
-    {
-      if (*ptr == quote)
-	*ptr = quote = '\0';
-      else if (quote)
-	continue;
-      else if (*ptr == '\\' && ptr[1])
-	_cups_strcpy(ptr, ptr + 1);
-      else if (*ptr == '\'' || *ptr == '\"')
-      {
-	quote = *ptr;
-
-	if (ptr == start)
-	  start ++;
-	else
-	  _cups_strcpy(ptr, ptr + 1);
-      }
-      else if (*ptr == ',')
-      {
-	*ptr++ = '\0';
-	break;
-      }
-    }
-
-    values[i] = start;
-  }
-
- /*
-  * Build and validate the new attribute before replacing the old one...
-  */
-
-  newattrs = ippNew();
 
   if (!strcmp(name, "marker-levels") || !strcmp(name, "marker-low-levels") ||
       !strcmp(name, "marker-high-levels"))
   {
    /*
-    * Integer values, -3 to 100 for marker-levels and 0 to 100 otherwise...
+    * Integer values...
     */
 
-    min_value = strcmp(name, "marker-levels") ? 0 : -3;
-
-    if ((attr = ippAddIntegers(newattrs, IPP_TAG_PRINTER, IPP_TAG_INTEGER, name, count, NULL)) != NULL)
+    if ((attr = ippFindAttribute(p->attrs, name, IPP_TAG_INTEGER)) != NULL &&
+        attr->num_values < count)
     {
-      for (i = 0; i < count && valid; i ++)
-      {
-	ivalue = strtol(values[i], &end, 10);
+      ippDeleteAttribute(p->attrs, attr);
+      attr = NULL;
+    }
 
-	if (end == values[i] || *end || ivalue < min_value || ivalue > 100)
-	  valid = 0;
-	else
-	  ippSetInteger(newattrs, &attr, i, (int)ivalue);
-      }
+    if (attr)
+      attr->num_values = count;
+    else
+      attr = ippAddIntegers(p->attrs, IPP_TAG_PRINTER, IPP_TAG_INTEGER, name,
+                            count, NULL);
+
+    if (!attr)
+    {
+      free(temp);
+      cupsdLogPrinter(p, CUPSD_LOG_ERROR, "Unable to allocate memory for printer attribute (%d values)", count);
+      return;
+    }
+
+    for (i = 0, start = temp; i < count; i ++)
+    {
+      if ((ptr = strchr(start, ',')) != NULL)
+        *ptr++ = '\0';
+
+      attr->values[i].integer = atoi(start);
+
+      if (ptr)
+        start = ptr;
     }
   }
   else
   {
    /*
-    * Name, keyword, or text values...
+    * Name or keyword values...
     */
 
     if (!strcmp(name, "marker-types"))
@@ -2141,60 +2145,62 @@ cupsdSetPrinterAttr(
     else
       value_tag = IPP_TAG_NAME;
 
-    if ((attr = ippAddStrings(newattrs, IPP_TAG_PRINTER, value_tag, name, count, NULL, (const char * const *)values)) != NULL)
+    if ((attr = ippFindAttribute(p->attrs, name, value_tag)) != NULL &&
+        attr->num_values < count)
     {
-      valid = ippValidateAttribute(attr);
+      ippDeleteAttribute(p->attrs, attr);
+      attr = NULL;
+    }
 
-      if (valid && !strcmp(name, "marker-colors"))
+    if (attr)
+    {
+      for (i = 0; i < attr->num_values; i ++)
+	_cupsStrFree(attr->values[i].string.text);
+
+      attr->num_values = count;
+    }
+    else
+      attr = ippAddStrings(p->attrs, IPP_TAG_PRINTER, value_tag, name,
+                           count, NULL, NULL);
+
+    if (!attr)
+    {
+      free(temp);
+      cupsdLogPrinter(p, CUPSD_LOG_ERROR, "Unable to allocate memory for printer attribute (%d values)", count);
+      return;
+    }
+
+    for (i = 0, quote = '\0', ptr = temp; i < count; i ++)
+    {
+      for (start = ptr; *ptr; ptr ++)
       {
-       /*
-        * Colors are 'none' or one or more '#RRGGBB' values...
-	*/
-
-	for (i = 0; i < count && valid; i ++)
+	if (*ptr == quote)
+	  *ptr = quote = '\0';
+	else if (quote)
+	  continue;
+	else if (*ptr == '\\' && ptr[1])
+	  _cups_strcpy(ptr, ptr + 1);
+	else if (*ptr == '\'' || *ptr == '\"')
 	{
-	  if (!strcmp(values[i], "none"))
-	    continue;
+	  quote = *ptr;
 
-	  for (ptr = values[i]; *ptr == '#'; ptr += 7)
-	  {
-	    if (!isxdigit(ptr[1] & 255) || !isxdigit(ptr[2] & 255) ||
-	        !isxdigit(ptr[3] & 255) || !isxdigit(ptr[4] & 255) ||
-	        !isxdigit(ptr[5] & 255) || !isxdigit(ptr[6] & 255))
-	      break;
-	  }
-
-	  if (*ptr || ptr == values[i])
-	    valid = 0;
+	  if (ptr == start)
+	    start ++;
+	  else
+	    _cups_strcpy(ptr, ptr + 1);
+	}
+	else if (*ptr == ',')
+	{
+	  *ptr++ = '\0';
+	  break;
 	}
       }
+
+      attr->values[i].string.text = _cupsStrAlloc(start);
     }
   }
 
-  free(values);
   free(temp);
-
-  if (!attr)
-  {
-    ippDelete(newattrs);
-    cupsdLogPrinter(p, CUPSD_LOG_ERROR, "Unable to allocate memory for printer attribute (%d values)", count);
-    return;
-  }
-  else if (!valid)
-  {
-    ippDelete(newattrs);
-    cupsdLogPrinter(p, CUPSD_LOG_ERROR, "Ignoring bad \"%s\" value \"%s\".", name, value);
-    return;
-  }
-
-  if ((oldattr = ippFindAttribute(p->attrs, name, IPP_TAG_ZERO)) != NULL)
-    ippDeleteAttribute(p->attrs, oldattr);
-
-  attr = ippCopyAttribute(p->attrs, attr, 0);
-  ippDelete(newattrs);
-
-  if (!attr)
-    return;
 
  /*
   * Update the printer-supply and printer-supply-description, as needed...
