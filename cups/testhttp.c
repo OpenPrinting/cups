@@ -37,6 +37,9 @@
 
 #include "cups-private.h"
 #include "test-internal.h"
+#ifdef _WIN32
+#  define SHUT_WR SD_SEND
+#endif // _WIN32
 
 
 //
@@ -286,6 +289,13 @@ static const char * const base64_tests[][2] =
 			  { "ABCDEF", "QUJDREVG" },
 			  // 010000 010100 001001 000011 010001 000100 010101 000110
 			};
+
+
+//
+// Local functions...
+//
+
+static int	test_upgrade(void);
 
 
 //
@@ -603,6 +613,9 @@ main(int  argc,				// I - Number of command-line arguments
     }
     else
       testEnd(true);
+
+    // Unencrypted data before TLS negotiation
+    failures += test_upgrade();
 
     return (failures);
   }
@@ -1048,4 +1061,141 @@ main(int  argc,				// I - Number of command-line arguments
     fclose(out);
 
   return (0);
+}
+
+
+//
+// 'test_upgrade()' - Test that unencrypted data is not used after an upgrade to TLS.
+//
+
+static int				// O - Number of failures
+test_upgrade(void)
+{
+  int		failures = 0;		// Number of failures
+  int		listenfd,		// Listening socket
+		fd;			// Other end of the connection
+  http_addr_t	addr;			// Address of listening socket
+  socklen_t	addrlen = sizeof(addr);	// Length of address
+  http_t	*http;			// HTTP connection
+  char		buffer[2048],		// Data from the client
+		*bufptr;		// Pointer into buffer
+  ssize_t	bytes;			// Bytes read
+  static const char *request =		// Request for upgrade and another request
+		"OPTIONS * HTTP/1.1\r\n"
+		"Host: localhost\r\n"
+		"Connection: Upgrade\r\n"
+		"Upgrade: TLS/1.3,TLS/1.2\r\n"
+		"\r\n"
+		"GET / HTTP/1.1\r\n";
+  static const char *response =		// Response for upgrade and another response
+		"HTTP/1.1 101 Switching Protocols\r\n"
+		"Connection: Upgrade\r\n"
+		"Upgrade: TLS/1.3,TLS/1.2\r\n"
+		"\r\n"
+		"HTTP/1.1 200 OK\r\n";
+
+
+  memset(&addr, 0, sizeof(addr));
+  addr.ipv4.sin_family      = AF_INET;
+  addr.ipv4.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+
+  if ((listenfd = httpAddrListen(&addr, 0)) < 0 || getsockname(listenfd, (struct sockaddr *)&addr, &addrlen))
+  {
+    testBegin("httpAddrListen(127.0.0.1)");
+    testEndMessage(false, "%s", strerror(errno));
+    return (1);
+  }
+
+  testBegin("httpSetEncryption(client, unencrypted data after response)");
+  if ((http = httpConnect2("127.0.0.1", httpAddrGetPort(&addr), /*addrlist*/NULL, AF_INET, HTTP_ENCRYPTION_IF_REQUESTED, /*blocking*/1, /*msec*/5000, /*cancel*/NULL)) == NULL || (fd = accept(listenfd, NULL, NULL)) < 0)
+  {
+    testEndMessage(false, "unable to connect: %s", strerror(errno));
+    failures ++;
+  }
+  else
+  {
+    if (send(fd, response, (int)strlen(response), 0) < 0 || shutdown(fd, SHUT_WR))
+    {
+      testEndMessage(false, "%s", strerror(errno));
+      failures ++;
+    }
+    else if (httpSetEncryption(http, HTTP_ENCRYPTION_REQUIRED))
+    {
+      testEndMessage(false, "got encrypted connection");
+      failures ++;
+    }
+    else
+    {
+      // The client must close the connection without a TLS handshake
+      for (bufptr = buffer; bufptr < (buffer + sizeof(buffer) - 1); bufptr += bytes)
+      {
+        if ((bytes = recv(fd, bufptr, (int)(buffer + sizeof(buffer) - 1 - bufptr), 0)) <= 0)
+          break;
+      }
+      *bufptr = '\0';
+
+      if ((bufptr - buffer) < 4 || strcmp(bufptr - 4, "\r\n\r\n"))
+      {
+        testEndMessage(false, "client started TLS");
+        failures ++;
+      }
+      else
+      {
+        testEnd(true);
+      }
+    }
+
+    httpAddrClose(NULL, fd);
+  }
+
+  httpClose(http);
+
+  testBegin("httpSetEncryption(server, unencrypted data after request)");
+  if ((fd = socket(AF_INET, SOCK_STREAM, 0)) < 0 || connect(fd, (struct sockaddr *)&addr, addrlen) || (http = httpAcceptConnection(listenfd, /*blocking*/1)) == NULL)
+  {
+    testEndMessage(false, "unable to connect: %s", strerror(errno));
+    failures ++;
+  }
+  else
+  {
+    if (send(fd, request, (int)strlen(request), 0) < 0 || shutdown(fd, SHUT_WR))
+    {
+      testEndMessage(false, "%s", strerror(errno));
+      failures ++;
+    }
+    else if (httpReadRequest(http, buffer, sizeof(buffer)) != HTTP_STATE_OPTIONS)
+    {
+      testEndMessage(false, "unable to read request");
+      failures ++;
+    }
+    else
+    {
+      // Read the header fields, the next request stays in the buffer
+      httpUpdate(http);
+
+      if (httpSetEncryption(http, HTTP_ENCRYPTION_REQUIRED))
+      {
+	testEndMessage(false, "got encrypted connection");
+	failures ++;
+      }
+      else if (httpGetError(http) != EPROTO)
+      {
+	testEndMessage(false, "server started TLS");
+	failures ++;
+      }
+      else
+      {
+        testEnd(true);
+      }
+    }
+
+    httpClose(http);
+  }
+
+  if (fd >= 0)
+    httpAddrClose(NULL, fd);
+
+  httpAddrClose(&addr, listenfd);
+
+  return (failures);
 }
