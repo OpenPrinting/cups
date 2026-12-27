@@ -73,6 +73,7 @@ _httpEncodeURI
 _httpFreeCredentials
 _httpIsNumericHost
 _httpSetDigestAuthString
+_httpSetPeerCredentials
 _httpStatusString
 _httpTLSInitialize
 _httpTLSPending

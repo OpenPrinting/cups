@@ -45,6 +45,7 @@ static bool		http_send(http_t *http, http_state_t request, const char *uri);
 static off_t		http_set_length(http_t *http);
 static void		http_set_timeout(int fd, double timeout);
 static void		http_set_wait(http_t *http);
+static bool		http_tls_check_peer(http_t *http);
 static bool		http_tls_upgrade(http_t *http);
 static ssize_t		http_write(http_t *http, const char *buffer, size_t length);
 static ssize_t		http_write_chunk(http_t *http, const char *buffer, size_t length);
@@ -337,6 +338,7 @@ httpClose(http_t *http)			// I - HTTP connection
   free(http->cookie);
   free(http->set_cookie);
   free(http->fbuffer);
+  free(http->peer_creds);
 
 #ifdef HAVE_GSSAPI
   if (http->gssctx != GSS_C_NO_CONTEXT)
@@ -558,7 +560,7 @@ httpConnectAgain(http_t *http,		// I - HTTP connection
   if (http->encryption == HTTP_ENCRYPTION_ALWAYS)
   {
     // Always do encryption via TLS.
-    if (!_httpTLSStart(http))
+    if (!_httpTLSStart(http) || !http_tls_check_peer(http))
     {
       httpAddrClose(NULL, http->fd);
       http->fd = -1;
@@ -2882,6 +2884,33 @@ httpSetLength(http_t *http,		// I - HTTP connection
 
 
 //
+// '_httpSetPeerCredentials()' - Require the same server credentials for all further connections.
+//
+// This function is called after the credentials have been checked.  Any encrypted
+// connection that is made with httpConnectAgain() after that, also from other
+// functions, will fail if the server uses different credentials that are not
+// signed by a trusted CA.
+//
+
+bool					// O - `true` on success, `false` on error
+_httpSetPeerCredentials(
+    http_t     *http,			// I - HTTP connection
+    const char *credentials)		// I - Credentials
+{
+  char	*peer_creds;			// Copy of credentials
+
+
+  if (!http || !credentials || (peer_creds = strdup(credentials)) == NULL)
+    return (false);
+
+  free(http->peer_creds);
+  http->peer_creds = peer_creds;
+
+  return (true);
+}
+
+
+//
 // 'httpSetTimeout()' - Set read/write timeouts and an optional callback.
 //
 // The optional timeout callback receives both the HTTP connection and a user
@@ -3029,7 +3058,7 @@ _httpUpdate(http_t        *http,	// I - HTTP connection
 
     if (http->status == HTTP_STATUS_SWITCHING_PROTOCOLS && !http->tls)
     {
-      if (!_httpTLSStart(http))
+      if (!_httpTLSStart(http) || !http_tls_check_peer(http))
       {
         httpAddrClose(NULL, http->fd);
         http->fd = -1;
@@ -4697,6 +4726,41 @@ http_set_wait(http_t *http)		// I - HTTP connection
     else
       http->wait_value = 1000;
   }
+}
+
+
+//
+// 'http_tls_check_peer()' - Check that the server uses the required credentials.
+//
+
+static bool				// O - `true` if OK, `false` otherwise
+http_tls_check_peer(http_t *http)	// I - HTTP connection
+{
+  char	*creds;				// Current credentials
+  bool	ret;				// Return value
+
+
+  if (!http->peer_creds)
+    return (true);
+
+  creds = httpCopyPeerCredentials(http);
+  ret   = creds && (!strcmp(creds, http->peer_creds) || cupsGetCredentialsTrust(/*path*/NULL, http->hostname, creds, /*require_ca*/true) == HTTP_TRUST_OK);
+
+  free(creds);
+
+  if (!ret)
+  {
+    DEBUG_puts("4http_tls_check_peer: Different server credentials.");
+
+    _httpTLSStop(http);
+
+    http->error  = EIO;
+    http->status = HTTP_STATUS_ERROR;
+
+    _cupsSetError(IPP_STATUS_ERROR_CUPS_PKI, _("The server certificate has changed since the first connection."), 1);
+  }
+
+  return (ret);
 }
 
 

@@ -56,6 +56,7 @@ typedef struct _cups_monitor_s		/**** Monitoring data ****/
 			get_job_attrs;	/* Support Get-Job-Attributes? */
   const char		*job_name;	/* Job name for submitted job */
   http_encryption_t	encryption;	/* Use encryption? */
+  char			*credentials;	/* Printer credentials, if any */
   ipp_jstate_t		job_state;	/* Current job state */
   ipp_pstate_t		printer_state;	/* Current printer state */
   int			retryable;	/* Is this a job that should be retried? */
@@ -793,6 +794,8 @@ main(int  argc,				/* I - Number of command-line args */
   if (job_canceled)
     return (CUPS_BACKEND_OK);
 
+  monitor.credentials = NULL;
+
   if (httpIsEncrypted(http))
   {
    /*
@@ -851,7 +854,19 @@ main(int  argc,				/* I - Number of command-line args */
       cupsSaveCredentials(NULL, hostname, creds, /*key*/NULL);
 
       free(lcreds);
-      free(creds);
+
+     /*
+      * Only accept the credentials we just checked when reconnecting and when
+      * monitoring the printer...
+      */
+
+      if (!_httpSetPeerCredentials(http, creds))
+      {
+        perror("ERROR: Unable to save printer credentials");
+        return (CUPS_BACKEND_FAILED);
+      }
+
+      monitor.credentials = creds;
     }
     else
     {
@@ -2548,6 +2563,12 @@ monitor_printer(
   http = httpConnect2(monitor->hostname, monitor->port, NULL, AF_UNSPEC,
                       monitor->encryption, 1, 0, NULL);
   httpSetTimeout(http, 30.0, timeout_cb, NULL);
+  if (monitor->credentials && !_httpSetPeerCredentials(http, monitor->credentials))
+  {
+    httpClose(http);
+    return (NULL);
+  }
+
   if (device_username[0])
     cupsSetUser(device_username);
 
