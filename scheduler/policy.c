@@ -385,13 +385,18 @@ cupsdGetPrivateAttrs(
 	  }
 	}
 	else if ((cupsdDefaultAuthType() == CUPSD_AUTH_BEARER && !_cups_strcasecmp(username, acl)) || (cupsdDefaultAuthType() != CUPSD_AUTH_BEARER && pw && !strcmp(pw->pw_name, acl)))
-	  {
-	    matched = 1;
-	    break;
-	  }
+	{
+	  matched = 1;
+	  break;
+	}
       }
 
-      if (matched)
+     /*
+      * An allow list grants access to matching users while a deny list grants
+      * access to everyone else.  An empty list doesn't grant access...
+      */
+
+      if (cupsArrayCount(printer->users) > 0 && matched != printer->deny_users)
       {
 #ifdef DEBUG
 	cupsdLogMessage(CUPSD_LOG_DEBUG2,
