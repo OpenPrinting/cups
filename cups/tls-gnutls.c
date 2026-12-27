@@ -46,6 +46,7 @@ static void		http_gnutls_load_crl(void);
 static const char	*http_gnutls_make_path(char *buffer, size_t bufsize, const char *dirname, const char *filename, const char *ext);
 static ssize_t		http_gnutls_read(gnutls_transport_ptr_t ptr, void *data, size_t length);
 static int		http_gnutls_timeout(gnutls_transport_ptr_t ptr, unsigned int ms);
+static int		http_gnutls_verify(cups_array_t *credentials, cups_array_t *cas);
 static ssize_t		http_gnutls_write(gnutls_transport_ptr_t ptr, const void *data, size_t length);
 
 
@@ -577,6 +578,13 @@ httpCredentialsGetTrust(
 	    break;
 
         if (a || b)
+	  trust = HTTP_TRUST_INVALID;
+
+       /*
+        * Then make sure that the CA actually signed the certificate...
+	*/
+
+	else if (!http_gnutls_verify(credentials, tcreds))
 	  trust = HTTP_TRUST_INVALID;
       }
 
@@ -1171,6 +1179,63 @@ http_gnutls_timeout(
   */
 
   return (_httpWait(http, (int)ms, 0));
+}
+
+
+/*
+ * 'http_gnutls_verify()' - Verify that credentials are signed by a CA.
+ *
+ * The validity dates are not checked here since "AllowExpiredCerts" applies.
+ */
+
+static int				/* O - 1 if signed by the CA, 0 otherwise */
+http_gnutls_verify(
+    cups_array_t *credentials,		/* I - Credentials */
+    cups_array_t *cas)			/* I - CA credentials */
+{
+  gnutls_x509_crt_t	certs[16],	/* Certificates */
+			cacerts[16];	/* CA certificates */
+  unsigned		i,		/* Looping var */
+			num_certs = 0,	/* Number of certificates */
+			num_cacerts = 0,/* Number of CA certificates */
+			status;		/* Verification status */
+  http_credential_t	*cred;		/* Current credential */
+  int			ret = 0;	/* Return value */
+
+
+  for (cred = (http_credential_t *)cupsArrayFirst(credentials); cred && num_certs < (sizeof(certs) / sizeof(certs[0])); cred = (http_credential_t *)cupsArrayNext(credentials))
+  {
+    if ((certs[num_certs] = http_gnutls_create_credential(cred)) == NULL)
+      goto done;
+
+    num_certs ++;
+  }
+
+  if (cred)
+    goto done;
+
+  for (cred = (http_credential_t *)cupsArrayFirst(cas); cred && num_cacerts < (sizeof(cacerts) / sizeof(cacerts[0])); cred = (http_credential_t *)cupsArrayNext(cas))
+  {
+    if ((cacerts[num_cacerts] = http_gnutls_create_credential(cred)) == NULL)
+      goto done;
+
+    num_cacerts ++;
+  }
+
+  if (cred || !num_certs || !num_cacerts)
+    goto done;
+
+  if (!gnutls_x509_crt_list_verify(certs, num_certs, cacerts, num_cacerts, /*CRL_list*/NULL, /*CRL_list_length*/0, GNUTLS_VERIFY_DISABLE_TIME_CHECKS, &status) && !status)
+    ret = 1;
+
+  done:
+
+  for (i = 0; i < num_certs; i ++)
+    gnutls_x509_crt_deinit(certs[i]);
+  for (i = 0; i < num_cacerts; i ++)
+    gnutls_x509_crt_deinit(cacerts[i]);
+
+  return (ret);
 }
 
 
