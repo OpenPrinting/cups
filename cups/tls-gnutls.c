@@ -1634,6 +1634,53 @@ _httpTLSRead(http_t *http,		// I - Connection to server
 
 
 //
+// '_httpTLSAccept()' - Start or continue a server TLS handshake without blocking.
+//
+// Call again when there is more data from the client.
+//
+
+int					// O - 1 = done, 0 = need more data, -1 = error
+_httpTLSAccept(http_t            *http,	// I - Connection to client
+               http_encryption_t e)	// I - Encryption to use
+{
+  int	status;				// Status of handshake
+
+
+  if (!http->tls)
+  {
+    http->encryption    = e;
+    http->tls_accepting = true;
+
+    if (!_httpTLSStart(http))
+    {
+      http->tls_accepting = false;
+      return (-1);
+    }
+  }
+
+  while ((status = gnutls_handshake(http->tls)) != GNUTLS_E_SUCCESS)
+  {
+    if (status == GNUTLS_E_AGAIN)
+      return (0);
+
+    if (gnutls_error_is_fatal(status))
+    {
+      http->error  = EIO;
+      http->status = HTTP_STATUS_ERROR;
+
+      _httpTLSStop(http);
+      _cupsSetError(IPP_STATUS_ERROR_CUPS_PKI, gnutls_strerror(status), 0);
+      break;
+    }
+  }
+
+  http->tls_accepting = false;
+
+  return (status == GNUTLS_E_SUCCESS ? 1 : -1);
+}
+
+
+//
 // '_httpTLSStart()' - Set up SSL/TLS support on a connection.
 //
 
@@ -1985,6 +2032,13 @@ _httpTLSStart(http_t *http)		// I - Connection to server
 #endif // HAVE_GNUTLS_TRANSPORT_SET_PULL_TIMEOUT_FUNCTION
   gnutls_transport_set_push_function(http->tls, gnutls_http_write);
 
+  if (http->tls_accepting)
+  {
+    // _httpTLSAccept does the handshake...
+    http->tls_credentials = credentials;
+    return (true);
+  }
+
   // Enforce a minimum timeout of 10 seconds for the TLS handshake...
   old_timeout  = http->timeout_value;
   old_cb       = http->timeout_cb;
@@ -2189,6 +2243,13 @@ gnutls_http_read(
   DEBUG_printf("5gnutls_http_read(ptr=%p, data=%p, length=%d)", ptr, data, (int)length);
 
   http = (http_t *)ptr;
+
+  if (http->tls_accepting && !_httpWait(http, 0, 0))
+  {
+    // Don't wait for data...
+    errno = EAGAIN;
+    return (-1);
+  }
 
   if (!http->blocking || http->timeout_value > 0.0)
   {

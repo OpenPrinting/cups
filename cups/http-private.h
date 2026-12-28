@@ -214,6 +214,7 @@ struct _http_s				// HTTP connection structure
 
   /**** New in CUPS 1.7 ****/
   int			tls_upgrade;	/* Non-zero if we are doing an upgrade */
+  bool			tls_accepting;	// Doing a non-blocking TLS handshake?
   _http_mode_t		mode;		/* _HTTP_MODE_CLIENT or _HTTP_MODE_SERVER */
   _http_coding_t	coding;		/* _HTTP_CODING_xxx */
   void			*stream;	/* (De)compression stream */
@@ -268,6 +269,7 @@ extern void		_httpFreeCredentials(_http_tls_credentials_t *hcreds) _CUPS_PRIVATE
 extern bool		_httpIsNumericHost(const char *host) _CUPS_PRIVATE;
 extern int		_httpSetDigestAuthString(http_t *http, const char *nonce, const char *method, const char *resource) _CUPS_PRIVATE;
 extern const char	*_httpStatusString(cups_lang_t *lang, http_status_t status) _CUPS_PRIVATE;
+extern int		_httpTLSAccept(http_t *http, http_encryption_t e) _CUPS_PRIVATE;
 extern void		_httpTLSInitialize(void) _CUPS_PRIVATE;
 extern size_t		_httpTLSPending(http_t *http) _CUPS_PRIVATE;
 extern int		_httpTLSRead(http_t *http, char *buf, int len) _CUPS_PRIVATE;
