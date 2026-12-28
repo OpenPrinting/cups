@@ -1010,6 +1010,18 @@ main(int  argc,				/* I - Number of command-line args */
       }
 
      /*
+      * Close clients that don't finish the TLS handshake...
+      */
+
+      if (con->tls_start && httpIsEncrypted(con->http) && (current_time - con->tls_start) >= CUPSD_TLS_TIMEOUT)
+      {
+        cupsdLogClient(con, CUPSD_LOG_DEBUG, "Closing after %d seconds without completing the TLS handshake.", CUPSD_TLS_TIMEOUT);
+
+        cupsdCloseClient(con);
+        continue;
+      }
+
+     /*
       * Check the activity and close old clients...
       */
 
@@ -1678,6 +1690,12 @@ select_timeout(int fds)			/* I - Number of descriptors returned */
     {
       timeout = contimeout;
       why     = "timeout a client connection";
+    }
+
+    if (con->tls_start && httpIsEncrypted(con->http) && (con->tls_start + CUPSD_TLS_TIMEOUT) < timeout)
+    {
+      timeout = con->tls_start + CUPSD_TLS_TIMEOUT;
+      why     = "timeout a TLS handshake";
     }
   }
 

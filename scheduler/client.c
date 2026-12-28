@@ -2722,6 +2722,9 @@ check_start_tls(cupsd_client_t *con)	/* I - Client connection */
   int	status;				/* Status of negotiation */
 
 
+  if (!httpIsEncrypted(con->http))
+    con->tls_start = time(NULL);
+
   if ((status = _httpTLSAccept(con->http, con->encryption)) == 0)
     return (0);				/* Need more data from the client */
 
