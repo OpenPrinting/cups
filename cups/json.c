@@ -11,6 +11,7 @@
 #include "json-private.h"
 #include <sys/stat.h>
 #include <fcntl.h>
+#include <math.h>
 
 
 //
@@ -1080,12 +1081,19 @@ cupsJSONImportString(const char *s)	// I - JSON string
     else if (strchr("0123456789-", *s))
     {
       // Number
+      if (*s == '-' && !isdigit(s[1] & 255))
+        goto invalid;
+
       if ((current = cupsJSONNew(parent, prev, CUPS_JTYPE_NUMBER)) == NULL)
         goto error;
 
       current->value.number = _cupsStrScand(s, (char **)&s, loc);
       if (!s)
         goto error;
+
+      // Too-large values scan as infinity, which JSON cannot represent...
+      if (!isfinite(current->value.number))
+        goto invalid;
 
       count ++;
       prev = current;
