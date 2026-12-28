@@ -5294,10 +5294,11 @@ update_job(cupsd_job_t *job)		/* I - Job to check */
 	if (copies <= 0)
 	  copies = 1;
 
+        // "impressions" already includes the copies, round up to whole sheets per copy
         if (sides && strcmp(sides, "one-sided"))
-          ippSetInteger(job->attrs, &job->sheets, 0, (impressions + 1) / 2 * copies);
+          ippSetInteger(job->attrs, &job->sheets, 0, (impressions + 2 * copies - 1) / (2 * copies) * copies);
 	else
-          ippSetInteger(job->attrs, &job->sheets, 0, impressions * copies);
+          ippSetInteger(job->attrs, &job->sheets, 0, impressions);
 
 	cupsdAddEvent(CUPSD_EVENT_JOB_PROGRESS, job->printer, job, "Printed %d page(s).", ippGetInteger(job->sheets, 0));
       }
