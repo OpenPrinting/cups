@@ -3365,6 +3365,17 @@ add_printer_defaults(cupsd_printer_t *p)/* I - Printer */
   */
 
   cupsEncodeOptions2(p->attrs, num_options, options, IPP_TAG_PRINTER);
+
+ /*
+  * These replace the PPD values, so don't report both...
+  */
+
+  for (i = num_options, option = options; p->ppd_attrs && i > 0; i --, option ++)
+  {
+    if (ippFindAttribute(p->attrs, option->name, IPP_TAG_ZERO))
+      ippDeleteAttribute(p->ppd_attrs, ippFindAttribute(p->ppd_attrs, option->name, IPP_TAG_ZERO));
+  }
+
   cupsFreeOptions(num_options, options);
 
  /*
