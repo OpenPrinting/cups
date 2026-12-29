@@ -319,6 +319,11 @@ cupsSideChannelSNMPGet(
     * Parse the response of the form "oid\0value"...
     */
 
+    if (real_datalen < _CUPS_SC_MAX_BUFFER)
+      real_data[real_datalen] = '\0';
+    else
+      real_data[_CUPS_SC_MAX_BUFFER - 1] = '\0';
+
     real_oidlen = (int)strlen(real_data) + 1;
     if (real_oidlen > real_datalen || (real_datalen - real_oidlen + 1) > *datalen)
     {
@@ -439,6 +444,11 @@ cupsSideChannelSNMPWalk(
       * Parse the response of the form "oid\0value"...
       */
 
+      if (real_datalen < _CUPS_SC_MAX_BUFFER)
+        real_data[real_datalen] = '\0';
+      else
+        real_data[_CUPS_SC_MAX_BUFFER - 1] = '\0';
+
       if (strncmp(real_data, oid, oidlen) || real_data[oidlen] != '.' ||
           !strcmp(real_data, last_oid))
       {
@@ -449,9 +459,6 @@ cupsSideChannelSNMPWalk(
 	_cupsBufferRelease(real_data);
         return (CUPS_SC_STATUS_OK);
       }
-
-      if ((size_t)real_datalen < sizeof(real_data))
-        real_data[real_datalen] = '\0';
 
       real_oidlen = strlen(real_data) + 1;
       if (real_oidlen <= real_datalen)
