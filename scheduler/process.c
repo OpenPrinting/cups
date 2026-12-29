@@ -469,7 +469,8 @@ cupsdStartProcess(
     cupsd_job_t *job,			/* I - Job associated with process */
     int         *pid)			/* O - Process ID */
 {
-  int		i;			/* Looping var */
+  int		i,			/* Looping var */
+		status = 0;		/* Spawn/fork error status */
   const char	*exec_path = command;	/* Command to be exec'd */
   char		*real_argv[110],	/* Real command-line arguments */
 		cups_exec[1024],	/* Path to "cups-exec" program */
@@ -636,9 +637,9 @@ cupsdStartProcess(
 
   cupsdLogMessage(CUPSD_LOG_DEBUG2, "cupsdStartProcess: Calling posix_spawn.");
 
-  if (posix_spawn(pid, exec_path, &actions, &attrs, argv, envp ? envp : environ))
+  if ((status = posix_spawn(pid, exec_path, &actions, &attrs, argv, envp ? envp : environ)) != 0)
   {
-    cupsdLogMessage(CUPSD_LOG_ERROR, "Unable to fork %s - %s.", command, strerror(errno));
+    cupsdLogMessage(CUPSD_LOG_ERROR, "Unable to fork %s - %s.", command, strerror(status));
 
     *pid = 0;
   }
@@ -796,8 +797,10 @@ cupsdStartProcess(
     * Error - couldn't fork a new process!
     */
 
+    status = errno;
+
     cupsdLogMessage(CUPSD_LOG_ERROR, "Unable to fork %s - %s.", command,
-                    strerror(errno));
+                    strerror(status));
 
     *pid = 0;
   }
@@ -829,6 +832,9 @@ cupsdStartProcess(
 		  "profile=%p, job=%p(%d), pid=%p) = %d",
 		  command, (void *)argv, (void *)envp, infd, outfd, errfd, backfd, sidefd,
 		  root, (void *)profile, (void *)job, job ? job->id : 0, (void *)pid, *pid);
+
+  if (!*pid && status)
+    errno = status;
 
   return (*pid);
 }
