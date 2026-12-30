@@ -5,7 +5,7 @@
 
 <FORM METHOD="POST" ACTION="{printer_uri_supported}" NAME="maintenance">
 <INPUT TYPE="HIDDEN" NAME="org.cups.sid" VALUE="{$org.cups.sid}">
-<SELECT NAME="OP" ONCHANGE="document.maintenance.submit();">
+<SELECT CLASS="submit" NAME="OP">
 <OPTION VALUE="">維護</OPTION>
 <OPTION VALUE="print-test-page">列印測試頁</OPTION>
 {printer_state=5?<OPTION VALUE="start-class">恢復列印機組</OPTION>:<OPTION VALUE="stop-class">暫停列印機組</OPTION>}
@@ -20,7 +20,7 @@
 <INPUT TYPE="HIDDEN" NAME="org.cups.sid" VALUE="{$org.cups.sid}">
 <INPUT TYPE="HIDDEN" NAME="printer_name" VALUE="{printer_name}">
 <INPUT TYPE="HIDDEN" NAME="IS_CLASS" VALUE="1">
-<SELECT NAME="OP" ONCHANGE="document.administration.submit();">
+<SELECT CLASS="submit" NAME="OP">
 <OPTION VALUE="">管理</OPTION>
 <OPTION VALUE="modify-class">修改列印機組</OPTION>
 <OPTION VALUE="delete-class">刪除列印機組</OPTION>

@@ -1,6 +1,6 @@
 <H2 CLASS="title">{op=modify-printer?Modificar {printer_name}:A&ntilde;adir impresora}</H2>
 
-<SCRIPT TYPE="text/javascript"><!--
+<SCRIPT TYPE="text/javascript" NONCE="{csp_nonce}"><!--
 function filterItems(el) {
   var value = el.value.toLowerCase();
   var form = el.form;
@@ -15,6 +15,11 @@ function filterItems(el) {
     }
   }
 }
+
+document.addEventListener('keyup', function (event) {
+  if (event.target.name == 'PPD_FILTER')
+    filterItems(event.target);
+});
 --></SCRIPT>
 
 <FORM METHOD="POST" ACTION="/admin" ENCTYPE="multipart/form-data">
@@ -53,7 +58,7 @@ function filterItems(el) {
 </TR>
 <TR>
 <TH CLASS="label">Filtrar por modelo:</TH>
-<TD><INPUT TYPE="TEXT" NAME="PPD_FILTER" PLACEHOLDER="🔍" ONKEYUP="filterItems(this);"></TD>
+<TD><INPUT TYPE="TEXT" NAME="PPD_FILTER" PLACEHOLDER="🔍"></TD>
 </TR>
 <TR>
 <TH CLASS="label">Modelo:</TH>

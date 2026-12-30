@@ -5,7 +5,7 @@
 
 <FORM METHOD="POST" ACTION="{printer_uri_supported}" NAME="maintenance">
 <INPUT TYPE="HIDDEN" NAME="org.cups.sid" VALUE="{$org.cups.sid}">
-<SELECT NAME="OP" ONCHANGE="document.maintenance.submit();">
+<SELECT CLASS="submit" NAME="OP">
 <OPTION VALUE="">Manuten&ccedil;&atilde;o</OPTION>
 <OPTION VALUE="print-test-page">Imprimir p&aacute;gina de teste</OPTION>
 {printer_state=5?<OPTION VALUE="start-class">Resumir classe</OPTION>:<OPTION VALUE="stop-class">Pausar classe</OPTION>}
@@ -20,7 +20,7 @@
 <INPUT TYPE="HIDDEN" NAME="org.cups.sid" VALUE="{$org.cups.sid}">
 <INPUT TYPE="HIDDEN" NAME="printer_name" VALUE="{printer_name}">
 <INPUT TYPE="HIDDEN" NAME="IS_CLASS" VALUE="1">
-<SELECT NAME="OP" ONCHANGE="document.administration.submit();">
+<SELECT CLASS="submit" NAME="OP">
 <OPTION VALUE="">Administra&ccedil;&atilde;o</OPTION>
 <OPTION VALUE="modify-class">Modificar classe</OPTION>
 <OPTION VALUE="delete-class">Excluir classe</OPTION>

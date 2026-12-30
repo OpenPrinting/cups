@@ -140,6 +140,9 @@ cgiFormEncode(char       *dst,		/* I - Destination string */
 void
 cgiStartHTML(const char *title)		/* I - Title of page */
 {
+  char	nonce[33];			/* Nonce for the scripts of this page */
+
+
  /*
   * Disable any further authentication attempts...
   */
@@ -154,6 +157,14 @@ cgiStartHTML(const char *title)		/* I - Title of page */
     puts(cgi_multipart);
 
   puts("Content-Type: text/html;charset=utf-8\n");
+
+ /*
+  * The browser only runs scripts that have the (random) nonce that is listed in
+  * the Content-Security-Policy of the page...
+  */
+
+  snprintf(nonce, sizeof(nonce), "%08X%08X%08X%08X", cupsGetRand(), cupsGetRand(), cupsGetRand(), cupsGetRand());
+  cgiSetVariable("CSP_NONCE", nonce);
 
  /*
   * Send a standard header...

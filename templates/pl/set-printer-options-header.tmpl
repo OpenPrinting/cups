@@ -6,7 +6,7 @@
 <INPUT TYPE="HIDDEN" NAME="OP" VALUE="{op}">
 {HAVE_AUTOCONFIGURE?<INPUT TYPE="SUBMIT" NAME="AUTOCONFIGURE" VALUE="Wykryj ustawienia domyślne dla drukarki">:}
 
-<SCRIPT TYPE="text/javascript"><!--
+<SCRIPT TYPE="text/javascript" NONCE="{csp_nonce}"><!--
 function update_paramtable(option)
 {
   var cb = document.getElementById("select-" + option)

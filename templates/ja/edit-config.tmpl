@@ -1,8 +1,13 @@
-<SCRIPT TYPE="text/javascript">
+<SCRIPT TYPE="text/javascript" NONCE="{csp_nonce}">
 function reset_config()
 {
   document.cups.CUPSDCONF.value = "{?cupsdconf_default}";
 }
+
+document.addEventListener('click', function (event) {
+  if (event.target.name == 'RESETCONFIG')
+    reset_config();
+});
 </SCRIPT>
 
 <H2 CLASS="title">設定ファイルの編集</H2>
@@ -14,7 +19,6 @@ function reset_config()
 <TEXTAREA NAME="CUPSDCONF" COLS="80" ROWS="25">{CUPSDCONF}</TEXTAREA>
 
 <P><INPUT TYPE="SUBMIT" NAME="SAVECHANGES" VALUE="変更の保存">
-<INPUT TYPE="BUTTON" VALUE="デフォルトの設定ファイルを使用"
-onClick="reset_config();"></P>
+<INPUT TYPE="BUTTON" NAME="RESETCONFIG" VALUE="デフォルトの設定ファイルを使用"></P>
 
 </FORM>
