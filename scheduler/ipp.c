@@ -10774,6 +10774,15 @@ set_job_attrs(cupsd_client_t  *con,	/* I - Client connection */
                 cupsdSetJobState(job, (ipp_jstate_t)attr->values[0].integer,
 		                 CUPSD_JOB_DEFAULT,
 				 "Job state changed by \"%s\"", username);
+
+               /*
+                * The job may have been deleted above if job history is not
+                * preserved, so stop using the old pointer if it is gone...
+                */
+
+                if ((job = cupsdFindJob(jobid)) == NULL)
+                  return;
+
                 check_jobs = 1;
 	      }
 	      break;
