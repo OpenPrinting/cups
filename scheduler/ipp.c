@@ -1390,6 +1390,18 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
     }
   }
 
+  if ((attr = ippFindAttribute(con->request, "job-priority",
+                               IPP_TAG_INTEGER)) != NULL)
+  {
+    if (attr->num_values != 1 || attr->values[0].integer < 1 ||
+        attr->values[0].integer > 100)
+    {
+      send_ipp_status(con, IPP_REQUEST_VALUE,
+                      _("Bad job-priority value."));
+      return (NULL);
+    }
+  }
+
   if ((attr = ippFindAttribute(con->request, "page-ranges",
                                IPP_TAG_RANGE)) != NULL)
   {
