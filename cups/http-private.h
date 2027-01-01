@@ -246,6 +246,7 @@ struct _http_s				// HTTP connection structure
   char  		qop[HTTP_MAX_VALUE];
 					/* Quality of Protection (qop) value from WWW-Authenticate */
   char			*set_cookie;	/* Set-Cookie value(s) */
+  char			*peer_creds;	/* Server credentials to require, if any */
 };
 #  endif /* !_HTTP_NO_PRIVATE */
 
@@ -267,6 +268,7 @@ extern char		*_httpEncodeURI(char *dst, const char *src, size_t dstsize) _CUPS_P
 extern void		_httpFreeCredentials(_http_tls_credentials_t *hcreds) _CUPS_PRIVATE;
 extern bool		_httpIsNumericHost(const char *host) _CUPS_PRIVATE;
 extern int		_httpSetDigestAuthString(http_t *http, const char *nonce, const char *method, const char *resource) _CUPS_PRIVATE;
+extern bool		_httpSetPeerCredentials(http_t *http, const char *credentials) _CUPS_PRIVATE;
 extern const char	*_httpStatusString(cups_lang_t *lang, http_status_t status) _CUPS_PRIVATE;
 extern void		_httpTLSInitialize(void) _CUPS_PRIVATE;
 extern size_t		_httpTLSPending(http_t *http) _CUPS_PRIVATE;
