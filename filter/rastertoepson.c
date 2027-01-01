@@ -577,7 +577,7 @@ void
 OutputLine(
     const cups_page_header2_t *header)	/* I - Page header */
 {
-  if (header->cupsRowCount)
+  if (DotBytes)
   {
     unsigned		width;
     unsigned char	*tempptr,
