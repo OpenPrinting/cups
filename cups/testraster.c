@@ -20,6 +20,7 @@
 
 static int	do_ras_file(const char *filename);
 static int	do_raster_tests(cups_mode_t mode);
+static int	test_image_box(bool borderless);
 static void	print_changes(cups_page_header2_t *header, cups_page_header2_t *expected);
 
 
@@ -36,6 +37,8 @@ main(int  argc,				// I - Number of command-line args
 
   if (argc == 1)
   {
+    errors += test_image_box(true);
+    errors += test_image_box(false);
     errors += do_raster_tests(CUPS_RASTER_WRITE);
     errors += do_raster_tests(CUPS_RASTER_WRITE_COMPRESSED);
     errors += do_raster_tests(CUPS_RASTER_WRITE_PWG);
@@ -50,6 +53,45 @@ main(int  argc,				// I - Number of command-line args
   }
 
   return (errors);
+}
+
+
+//
+// 'test_image_box()' - Check PWG image box edges on A4 media at 300 dpi.
+//
+
+static int                              // O - Number of errors
+test_image_box(bool borderless)         // I - Use zero margins?
+{
+  cups_media_t         media = { 0 };
+  cups_page_header2_t  header;
+  unsigned             *box;
+
+
+  cupsCopyString(media.media, "iso_a4_210x297mm", sizeof(media.media));
+  media.width  = 21000;
+  media.length = 29700;
+  media.top    = borderless ? 0 : 254;
+  media.right  = borderless ? 0 : 508;
+
+  testBegin("cupsRasterInitHeader(top=%d, right=%d)", media.top, media.right);
+  if (!cupsRasterInitHeader(&header, &media, NULL, IPP_QUALITY_NORMAL, NULL, IPP_ORIENT_PORTRAIT, "one-sided", "srgb_8", 300, 300, NULL))
+  {
+    testEndMessage(false, "%s", cupsRasterGetErrorString());
+    return (1);
+  }
+
+  // At 300 dpi, 2.54 mm is 30 pixels and 5.08 mm is 60 pixels.
+  box = header.cupsInteger;
+  if (box[CUPS_RASTER_PWG_ImageBoxTop] != (borderless ? 0u : 30u) ||
+      box[CUPS_RASTER_PWG_ImageBoxRight] != (borderless ? 2480u : 2420u))
+  {
+    testEndMessage(false, "Got top=%u, right=%u", box[CUPS_RASTER_PWG_ImageBoxTop], box[CUPS_RASTER_PWG_ImageBoxRight]);
+    return (1);
+  }
+
+  testEnd(true);
+  return (0);
 }
 
 
