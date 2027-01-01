@@ -8,6 +8,12 @@
 # Licensed under Apache License v2.0.  See the file "LICENSE" for more
 # information.
 #
+
+# 512 quotes for the "Print Text Job to Test1" test
+DEFINE quotes8 "''''''''"
+DEFINE quotes64 "$quotes8$quotes8$quotes8$quotes8$quotes8$quotes8$quotes8$quotes8"
+DEFINE quotes512 "$quotes64$quotes64$quotes64$quotes64$quotes64$quotes64$quotes64$quotes64"
+
 {
 	# The name of the test...
 	NAME "Print PostScript Job with bad job-sheets value to Test1"
@@ -148,6 +154,18 @@
 	ATTR language attributes-natural-language en
 	ATTR uri printer-uri $scheme://$hostname:$port/printers/Test1
 	ATTR name requesting-user-name $user
+
+	# One attribute for each value syntax that is passed to the filters, checked
+	# in run-stp-tests.sh, and a long URI that doubles in length when escaped
+	GROUP job
+	ATTR integer x-integer 2147483647,-2147483648
+	ATTR boolean x-boolean true,false
+	ATTR rangeOfInteger x-range 1-2147483647,5-5
+	ATTR resolution x-resolution 2147483647x2147483647dpcm,600dpi
+	ATTR octetString x-octets "a b"
+	ATTR octetString x-hex <001f7f>
+	ATTR text x-text "a \"b\""
+	ATTR uri job-authorization-uri https://example.com/$quotes512
 
 	FILE ../examples/testfile.txt
 

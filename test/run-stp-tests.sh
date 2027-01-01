@@ -1061,6 +1061,17 @@ else
 	echo "    <p>PASS: $count requests logged.</p>" >>$strfile
 fi
 
+# Were the job attributes in 4.3-job-ops.test passed to the filters correctly?
+expected='argv[5]="x-integer=2147483647,-2147483648 x-boolean,nox-boolean x-range=1-2147483647,5 x-resolution=2147483647x2147483647dpcm,600x600dpi x-octets=a\\ b x-hex=<001F7F> x-text=a\\ \\\"b\\\" job-authorization-uri=https://example.com/'
+if $GREP -qF "$expected" $BASE/log/error_log; then
+	echo "PASS: Job attributes passed to filters."
+	echo "    <p>PASS: Job attributes passed to filters.</p>" >>$strfile
+else
+	echo "FAIL: Job attributes not passed to filters."
+	echo "    <p>FAIL: Job attributes not passed to filters.</p>" >>$strfile
+	fail=`expr $fail + 1`
+fi
+
 # Did CUPS-Get-Default get logged?
 if $GREP -q CUPS-Get-Default $BASE/log/access_log; then
 	echo "FAIL: CUPS-Get-Default logged with 'AccessLogLevel actions'"
