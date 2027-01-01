@@ -4658,6 +4658,7 @@ copy_model(cupsd_client_t *con,		/* I - Client connection */
                          -1, -1, 0, DefaultProfile, NULL, &temppid))
   {
     send_ipp_status(con, IPP_STATUS_ERROR_INTERNAL, _("Unable to run cups-driverd: %s"), strerror(errno));
+    cupsdClosePipe(temppipe);
     close(tempfd);
     unlink(tempfile);
 
