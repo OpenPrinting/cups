@@ -10,6 +10,49 @@
 #include "cups.h"
 #include "jwt.h"
 #include "test-internal.h"
+#include <config.h>
+
+#ifdef HAVE_OPENSSL
+#  include <openssl/rand.h>
+
+static int fail_rand_bytes(unsigned char *buf, int num)
+{
+  (void)buf;
+  (void)num;
+  return (0);
+}
+
+static int ok_rand_status(void)
+{
+  return (1);
+}
+
+static void noop_rand_cleanup(void)
+{
+}
+
+static int ok_rand_seed(const void *buf, int num)
+{
+  (void)buf;
+  (void)num;
+  return (1);
+}
+
+static int ok_rand_add(const void *buf, int num, double entropy)
+{
+  (void)buf;
+  (void)num;
+  (void)entropy;
+  return (1);
+}
+
+static int fail_rand_pseudorand(unsigned char *buf, int num)
+{
+  (void)buf;
+  (void)num;
+  return (0);
+}
+#endif // HAVE_OPENSSL
 
 
 //
@@ -256,6 +299,34 @@ main(int  argc,				// I - Number of command-line arguments
 
     cupsJSONDelete(jwk);
     cupsJSONDelete(pubjwk);
+
+#ifdef HAVE_OPENSSL
+    {
+      static RAND_METHOD failing =
+      {
+        ok_rand_seed, fail_rand_bytes, noop_rand_cleanup, ok_rand_add,
+        fail_rand_pseudorand, ok_rand_status
+      };
+
+      testBegin("cupsJWTMakePrivateKey(RS256) with failing RNG");
+      RAND_set_rand_method(&failing);
+      jwk = cupsJWTMakePrivateKey(CUPS_JWA_RS256);
+      RAND_set_rand_method(NULL);
+      testEnd(jwk == NULL);
+
+      testBegin("cupsJWTMakePrivateKey(ES256) with failing RNG");
+      RAND_set_rand_method(&failing);
+      jwk = cupsJWTMakePrivateKey(CUPS_JWA_ES256);
+      RAND_set_rand_method(NULL);
+      testEnd(jwk == NULL);
+
+      testBegin("cupsJWTMakePrivateKey(HS256) with failing RNG");
+      RAND_set_rand_method(&failing);
+      jwk = cupsJWTMakePrivateKey(CUPS_JWA_HS256);
+      RAND_set_rand_method(NULL);
+      testEnd(jwk == NULL);
+    }
+#endif // HAVE_OPENSSL
 
     testBegin("cupsJWTDelete()");
     cupsJWTDelete(jwt);

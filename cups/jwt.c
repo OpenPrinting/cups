@@ -1105,6 +1105,12 @@ cupsJWTMakePrivateKey(cups_jwa_t alg)	// I - Signing/encryption algorithm
     RSA	*rsa;			// RSA public/private key
 
     rsa = RSA_generate_key(3072, 0x10001, NULL, NULL);
+    if (rsa == NULL)
+    {
+      // Key generation failed, don't return a broken key...
+      cupsJSONDelete(jwk);
+      return (NULL);
+    }
     make_bnstring(RSA_get0_n(rsa), n, sizeof(n));
     make_bnstring(RSA_get0_e(rsa), e, sizeof(e));
     make_bnstring(RSA_get0_d(rsa), d, sizeof(d));
@@ -1121,9 +1127,19 @@ cupsJWTMakePrivateKey(cups_jwa_t alg)	// I - Signing/encryption algorithm
     gnutls_datum_t	dat_n, dat_e, dat_d, dat_p, dat_q, dat_dp, dat_dq, dat_qi;
 					// RSA parameters
 
-    gnutls_privkey_init(&key);
-    gnutls_privkey_generate(key, GNUTLS_PK_RSA, 3072, 0);
-    gnutls_privkey_export_rsa_raw(key, &dat_n, &dat_e, &dat_d, &dat_p, &dat_q, &dat_qi, &dat_dp, &dat_dq);
+    if (gnutls_privkey_init(&key) != 0)
+    {
+      cupsJSONDelete(jwk);
+      return (NULL);
+    }
+    if (gnutls_privkey_generate(key, GNUTLS_PK_RSA, 3072, 0) != 0 ||
+        gnutls_privkey_export_rsa_raw(key, &dat_n, &dat_e, &dat_d, &dat_p, &dat_q, &dat_qi, &dat_dp, &dat_dq) != 0)
+    {
+      // Key generation failed, don't return a broken key...
+      gnutls_privkey_deinit(key);
+      cupsJSONDelete(jwk);
+      return (NULL);
+    }
     make_datstring(&dat_n, n, sizeof(n));
     make_datstring(&dat_e, e, sizeof(e));
     make_datstring(&dat_d, d, sizeof(d));
@@ -1179,7 +1195,14 @@ cupsJWTMakePrivateKey(cups_jwa_t alg)	// I - Signing/encryption algorithm
     else
       ec = EC_KEY_new_by_curve_name(NID_secp521r1);
 
-    EC_KEY_generate_key(ec);
+    if (ec == NULL || EC_KEY_generate_key(ec) != 1)
+    {
+      // Key generation failed, don't return a broken key...
+      if (ec != NULL)
+        EC_KEY_free(ec);
+      cupsJSONDelete(jwk);
+      return (NULL);
+    }
 
     make_bnstring(EC_KEY_get0_private_key(ec), d, sizeof(d));
 
@@ -1202,9 +1225,19 @@ cupsJWTMakePrivateKey(cups_jwa_t alg)	// I - Signing/encryption algorithm
     gnutls_datum_t	dat_x, dat_y, dat_d;
 					// ECDSA parameters
 
-    gnutls_privkey_init(&key);
-    gnutls_privkey_generate(key, GNUTLS_PK_EC, GNUTLS_CURVE_TO_BITS((GNUTLS_ECC_CURVE_SECP256R1 + (alg - CUPS_JWA_ES256))), 0);
-    gnutls_privkey_export_ecc_raw(key, &dat_curve, &dat_x, &dat_y, &dat_d);
+    if (gnutls_privkey_init(&key) != 0)
+    {
+      cupsJSONDelete(jwk);
+      return (NULL);
+    }
+    if (gnutls_privkey_generate(key, GNUTLS_PK_EC, GNUTLS_CURVE_TO_BITS((GNUTLS_ECC_CURVE_SECP256R1 + (alg - CUPS_JWA_ES256))), 0) != 0 ||
+        gnutls_privkey_export_ecc_raw(key, &dat_curve, &dat_x, &dat_y, &dat_d) != 0)
+    {
+      // Key generation failed, don't return a broken key...
+      gnutls_privkey_deinit(key);
+      cupsJSONDelete(jwk);
+      return (NULL);
+    }
     make_datstring(&dat_x, x, sizeof(x));
     make_datstring(&dat_y, y, sizeof(y));
     make_datstring(&dat_d, d, sizeof(d));
