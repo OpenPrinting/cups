@@ -1217,6 +1217,7 @@ pwg_scan_measurement(
 	fractional = 0,			/* Fractional value */
 	divisor = 1,			/* Fractional divisor */
 	digits = 10 * numer * denom;	/* Maximum fractional value to read */
+  long long result;			/* Scaled measurement */
 
 
  /*
@@ -1228,6 +1229,9 @@ pwg_scan_measurement(
 
   if (*buf >= '0' && *buf <= '9')
   {
+    if (bufptr)
+      *bufptr = NULL;
+
     return (INT_MAX);
   }
   else if (*buf == '.')
@@ -1252,8 +1256,10 @@ pwg_scan_measurement(
       buf ++;
   }
 
-  if (bufptr)
-    *bufptr = (char *)buf;
+  result = (long long)value * numer / denom + fractional * numer / denom / divisor;
 
-  return (value * numer / denom + fractional * numer / denom / divisor);
+  if (bufptr)
+    *bufptr = result > INT_MAX ? NULL : (char *)buf;
+
+  return (result > INT_MAX ? INT_MAX : (int)result);
 }

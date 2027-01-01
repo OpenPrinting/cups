@@ -262,6 +262,24 @@ main(int  argc,				/* I - Number of command-line args */
   else
     puts("PASS");
 
+  fputs("pwgMediaForPWG(\"custom_x_895011x1in\"): ", stdout);
+  if ((pwgmedia = pwgMediaForPWG("custom_x_895011x1in")) != NULL)
+  {
+    printf("FAIL (%dx%d)\n", pwgmedia->width, pwgmedia->length);
+    status ++;
+  }
+  else
+    puts("PASS");
+
+  fputs("pwgMediaForPWG(\"custom_x_1x895011in\"): ", stdout);
+  if ((pwgmedia = pwgMediaForPWG("custom_x_1x895011in")) != NULL)
+  {
+    printf("FAIL (%dx%d)\n", pwgmedia->width, pwgmedia->length);
+    status ++;
+  }
+  else
+    puts("PASS");
+
   fputs("pwgMediaForSize(29700, 42000): ", stdout);
   if ((pwgmedia = pwgMediaForSize(29700, 42000)) == NULL)
   {
