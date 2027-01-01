@@ -39,6 +39,19 @@ else
 fi
 echo ""
 
+echo "Override PPD Default Test"
+echo ""
+echo "    lpadmin -p Test3 -o sides-default=two-sided-long-edge"
+$runcups $VALGRIND ../systemv/lpadmin -p Test3 -o sides-default=two-sided-long-edge 2>&1
+values=`$runcups ../tools/ipptool -tv ipp://localhost:$IPP_PORT/printers/Test3 ../examples/get-printer-attributes.test | grep ' sides-default ' | sed -e 's/.*= //'`
+if test "$values" = "two-sided-long-edge"; then
+	echo "    PASSED"
+else
+	echo "    FAILED (sides-default is" $values")"
+	exit 1
+fi
+echo ""
+
 echo "Delete Printer Test"
 echo ""
 echo "    lpadmin -x Test3"
