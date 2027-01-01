@@ -45,6 +45,7 @@ static bool		http_send(http_t *http, http_state_t request, const char *uri);
 static off_t		http_set_length(http_t *http);
 static void		http_set_timeout(int fd, double timeout);
 static void		http_set_wait(http_t *http);
+static bool		http_tls_start(http_t *http);
 static bool		http_tls_upgrade(http_t *http);
 static ssize_t		http_write(http_t *http, const char *buffer, size_t length);
 static ssize_t		http_write_chunk(http_t *http, const char *buffer, size_t length);
@@ -2789,7 +2790,7 @@ httpSetEncryption(
 
     http->encryption = e;
     if (e != HTTP_ENCRYPTION_IF_REQUESTED && !http->tls)
-      return (_httpTLSStart(http));
+      return (http_tls_start(http));
     else
       return (true);
   }
@@ -3029,7 +3030,7 @@ _httpUpdate(http_t        *http,	// I - HTTP connection
 
     if (http->status == HTTP_STATUS_SWITCHING_PROTOCOLS && !http->tls)
     {
-      if (!_httpTLSStart(http))
+      if (!http_tls_start(http))
       {
         httpAddrClose(NULL, http->fd);
         http->fd = -1;
@@ -4697,6 +4698,34 @@ http_set_wait(http_t *http)		// I - HTTP connection
     else
       http->wait_value = 1000;
   }
+}
+
+
+//
+// 'http_tls_start()' - Start TLS encryption on an existing connection.
+//
+// Nothing may follow the "Upgrade" request or response until TLS has been
+// started.  Anything that is still in the read buffer was not encrypted and must
+// not be used as if it had been received over the encrypted connection.
+//
+
+static bool				// O - `true` on success, `false` on error
+http_tls_start(http_t *http)		// I - HTTP connection
+{
+  if (http->used > 0)
+  {
+    DEBUG_printf("4http_tls_start: %d unencrypted bytes in buffer.", http->used);
+
+    http->used   = 0;
+    http->error  = EPROTO;
+    http->status = HTTP_STATUS_ERROR;
+
+    _cupsSetError(IPP_STATUS_ERROR_CUPS_PKI, _("Received unencrypted data before TLS negotiation."), 1);
+
+    return (false);
+  }
+
+  return (_httpTLSStart(http));
 }
 
 
