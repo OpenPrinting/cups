@@ -18,6 +18,8 @@
  * HTTP client structure...
  */
 
+#define CUPSD_TLS_TIMEOUT	10	/* Seconds to finish a TLS handshake */
+
 struct cupsd_client_s
 {
   int			number;		/* Connection number */

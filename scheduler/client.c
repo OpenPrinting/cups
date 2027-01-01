@@ -451,7 +451,7 @@ cupsdCloseClient(cupsd_client_t *con)	/* I - Client to close */
     * Shutdown encryption as needed...
     */
 
-    if (httpIsEncrypted(con->http))
+    if (httpIsEncrypted(con->http) && !con->tls_start)
       partial = 1;
 
     if (partial && !httpGetError(con->http))
@@ -637,12 +637,6 @@ cupsdReadClient(cupsd_client_t *con)	/* I - Client to read from */
      /*
       * Nothing to do yet...
       */
-
-      if ((time(NULL) - con->tls_start) > 5)
-      {
-	// Timeout, close the connection...
-	cupsdCloseClient(con);
-      }
 
       return;
     }
@@ -2725,33 +2719,15 @@ check_if_modified(
 static int				/* O - 0 to continue, 1 on success, -1 on error */
 check_start_tls(cupsd_client_t *con)	/* I - Client connection */
 {
-  unsigned char	chello[4096];		/* Client hello record */
-  ssize_t	chello_bytes;		/* Bytes read/peeked */
-  int		chello_len;		/* Length of record */
+  int	status;				/* Status of negotiation */
 
 
- /*
-  * See if we have a good and complete client hello record...
-  */
-
-  if ((chello_bytes = recv(httpGetFd(con->http), (char *)chello, sizeof(chello), MSG_PEEK)) < 5)
-    return (0);				/* Not enough bytes (yet) */
-
-  if (chello[0] != 0x016 || chello[1] != 3 || chello[2] == 0)
-    return (-1);			/* Not a TLS Client Hello record */
-
-  chello_len = (chello[3] << 8) | chello[4];
-
-  if ((chello_len + 5) > chello_bytes)
-    return (0);				/* Not enough bytes yet */
-
- /*
-  * OK, we do, try negotiating...
-  */
+  if ((status = _httpTLSAccept(con->http, con->encryption)) == 0)
+    return (0);				/* Need more data from the client */
 
   con->tls_start = 0;
 
-  if (!httpSetEncryption(con->http, con->encryption))
+  if (status < 0)
   {
     cupsdLogClient(con, CUPSD_LOG_ERROR, "Unable to encrypt connection: %s", cupsGetErrorString());
     return (-1);

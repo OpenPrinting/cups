@@ -1756,6 +1756,54 @@ _httpTLSRead(http_t *http,		// I - Connection to server
 
 
 //
+// '_httpTLSAccept()' - Start or continue a server TLS handshake without blocking.
+//
+// Call again when there is more data from the client.
+//
+
+int					// O - 1 = done, 0 = need more data, -1 = error
+_httpTLSAccept(http_t            *http,	// I - Connection to client
+               http_encryption_t e)	// I - Encryption to use
+{
+  int		status;			// Status of handshake
+  unsigned long	error;			// Error code
+
+
+  if (!http->tls)
+  {
+    http->encryption    = e;
+    http->tls_accepting = true;
+
+    if (!_httpTLSStart(http))
+    {
+      http->tls_accepting = false;
+      return (-1);
+    }
+  }
+
+  ERR_clear_error();
+
+  if ((status = SSL_accept(http->tls)) < 1)
+  {
+    if (SSL_get_error(http->tls, status) == SSL_ERROR_WANT_READ)
+      return (0);
+
+    if ((error = ERR_get_error()) != 0)
+      _cupsSetError(IPP_STATUS_ERROR_CUPS_PKI, ERR_error_string(error, NULL), 0);
+
+    http->status = HTTP_STATUS_ERROR;
+    http->error  = EPIPE;
+
+    _httpTLSStop(http);
+  }
+
+  http->tls_accepting = false;
+
+  return (status < 1 ? -1 : 1);
+}
+
+
+//
 // '_httpTLSStart()' - Set up SSL/TLS support on a connection.
 //
 
@@ -2012,6 +2060,9 @@ _httpTLSStart(http_t *http)		// I - Connection to server
   http->tls = SSL_new(context);
   SSL_set_bio(http->tls, bio, bio);
 
+  if (http->tls_accepting)
+    return (true);			// _httpTLSAccept does the handshake...
+
   if (http->mode == _HTTP_MODE_CLIENT)
   {
     // Negotiate as a client...
@@ -2251,6 +2302,15 @@ http_bio_read(BIO  *h,			// I - BIO data
 
   http = (http_t *)BIO_get_data(h);
   DEBUG_printf("9http_bio_read: http=%p", (void *)http);
+
+  BIO_clear_retry_flags(h);
+
+  if (http->tls_accepting && !_httpWait(http, 0, 0))
+  {
+    // Don't wait for data...
+    BIO_set_retry_read(h);
+    return (-1);
+  }
 
   if (!http->blocking || http->timeout_value > 0.0)
   {
