@@ -72,7 +72,12 @@ main(int  argc,				// I - Number of command-line arguments
       { false, "{\"a\":1,,\"b\":2}" },
       { false, "{}{}" },
       { false, "{} trailing text" },
-      { false, "{\"a\":[1,2]" }
+      { false, "{\"a\":[1,2]" },
+      { true,  "{\"a\":[-1,-0.5,1e308,1e-999]}" },
+      { false, "{\"a\":-}" },
+      { false, "{\"a\":[-]}" },
+      { false, "{\"a\":1e999}" },
+      { false, "{\"a\":[-1e999]}" }
     };
 
     for (i = 0; i < (int)(sizeof(syntax_tests) / sizeof(syntax_tests[0])); i ++)
