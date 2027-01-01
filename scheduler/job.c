@@ -1428,6 +1428,8 @@ cupsdDeleteJob(cupsd_job_t       *job,	/* I - Job */
     job->num_files = 0;
   }
 
+  cupsdExpireSubscriptions(NULL, job);
+
   unload_job(job);
 
   if (job->history)
