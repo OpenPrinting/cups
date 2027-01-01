@@ -1,6 +1,7 @@
 <!DOCTYPE HTML>
 <html>
   <head>
+    <meta http-equiv="Content-Security-Policy" content="script-src 'nonce-{csp_nonce}'; object-src 'none'; base-uri 'none'">
     <link rel="stylesheet" href="/cups.css" type="text/css">
     <link rel="shortcut icon" href="/apple-touch-icon.png" type="image/png">
     <meta charset="utf-8">
@@ -9,7 +10,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=9">
     <meta name="viewport" content="width=device-width">
     <style>html{display:none;}</style>
-    <script type="text/javascript"><!--
+    <script type="text/javascript" nonce="{csp_nonce}"><!--
       /* Only display document if we are not in a frame... */
       if (self == top) {
         document.documentElement.style.display = 'block';
@@ -23,10 +24,18 @@
 	      document.getElementById('body').innerHTML = 'Ta strona używa ciasteczek, aby zapobiec atakom typu cross-site. Proszę włączyć obsługę ciasteczek w swojej przeglądarce.';
 	}
       }
+      window.addEventListener('load', check_cookies);
+
+      /* Submit the form when an operation is chosen from a menu */
+      document.addEventListener('change', function (event) {
+	if (event.target.className == 'submit') {
+	  event.target.form.submit();
+	}
+      });
     --></SCRIPT>
     <title>{title} - {ENV:CUPS_VERSION}</title>
   </head>
-  <body onload="check_cookies();">
+  <body>
     <div class="cups-header">
       <ul>
 	<li><a class="img" href="https://openprinting.org/cups/" target="_blank"><img src="/images/cups.png" width="32" height="32" alt="OpenPrinting CUPS"></a></li>

@@ -5,7 +5,7 @@
 
 <FORM METHOD="POST" ACTION="{printer_uri_supported}" NAME="maintenance">
 <INPUT TYPE="HIDDEN" NAME="org.cups.sid" VALUE="{$org.cups.sid}">
-<SELECT NAME="OP" ONCHANGE="document.maintenance.submit();">
+<SELECT CLASS="submit" NAME="OP">
 <OPTION VALUE="">Underhåll</OPTION>
 <OPTION VALUE="print-test-page">Skriv ut testsida</OPTION>
 {printer_commands~.*Clean.*?<OPTION VALUE="clean-print-heads">Rensa skrivarhuvuden</OPTION>:}
@@ -21,7 +21,7 @@
 <FORM METHOD="POST" ACTION="{admin_uri}" NAME="administration">
 <INPUT TYPE="HIDDEN" NAME="org.cups.sid" VALUE="{$org.cups.sid}">
 <INPUT TYPE="HIDDEN" NAME="printer_name" VALUE="{printer_name}">
-<SELECT NAME="OP" ONCHANGE="document.administration.submit();">
+<SELECT CLASS="submit" NAME="OP">
 <OPTION VALUE="">Administration</OPTION>
 <OPTION VALUE="modify-printer">Ändra skrivare</OPTION>
 <OPTION VALUE="delete-printer">Ta bort skrivare</OPTION>

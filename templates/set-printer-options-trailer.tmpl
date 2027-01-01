@@ -1,6 +1,6 @@
 </DIV>
 
-<SCRIPT TYPE="text/javascript"><!--
+<SCRIPT TYPE="text/javascript" NONCE="{csp_nonce}"><!--
 // Hide custom options parameters for browsers that understand Javascript
 var paramtables = document.getElementsByName("paramtable");
 for (var i = 0; i < paramtables.length; i++)
@@ -9,6 +9,7 @@ for (var i = 0; i < paramtables.length; i++)
   var cb = document.getElementById("select-" + opt);
   if (cb.value != "Custom")
     paramtables[i].style.display = "none";
+  cb.addEventListener("change", function () { update_paramtable(this.name); });
 }
 --></SCRIPT>
 </FORM>

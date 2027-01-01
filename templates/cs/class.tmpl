@@ -5,7 +5,7 @@
 
 <FORM METHOD="POST" ACTION="{printer_uri_supported}" NAME="maintenance">
 <INPUT TYPE="HIDDEN" NAME="org.cups.sid" VALUE="{$org.cups.sid}">
-<SELECT NAME="OP" ONCHANGE="document.maintenance.submit();">
+<SELECT CLASS="submit" NAME="OP">
 <OPTION VALUE="">Údržba</OPTION>
 <OPTION VALUE="print-test-page">Vytisknout zkušební stránku</OPTION>
 {printer_state=5?<OPTION VALUE="start-class">Obnovit třídu</OPTION>:<OPTION VALUE="stop-class">Pozastavit třídu</OPTION>}
@@ -20,7 +20,7 @@
 <INPUT TYPE="HIDDEN" NAME="org.cups.sid" VALUE="{$org.cups.sid}">
 <INPUT TYPE="HIDDEN" NAME="printer_name" VALUE="{printer_name}">
 <INPUT TYPE="HIDDEN" NAME="IS_CLASS" VALUE="1">
-<SELECT NAME="OP" ONCHANGE="document.administration.submit();">
+<SELECT CLASS="submit" NAME="OP">
 <OPTION VALUE="">Administrace</OPTION>
 <OPTION VALUE="modify-class">Upravit třídu</OPTION>
 <OPTION VALUE="delete-class">Smazat třídu</OPTION>
