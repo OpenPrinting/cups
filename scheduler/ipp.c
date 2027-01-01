@@ -48,7 +48,8 @@ static void	cancel_all_jobs(cupsd_client_t *con, ipp_attribute_t *uri);
 static void	cancel_job(cupsd_client_t *con, ipp_attribute_t *uri);
 static void	cancel_subscription(cupsd_client_t *con, int id);
 static int	check_rss_recipient(const char *recipient);
-static int	check_quotas(cupsd_client_t *con, cupsd_printer_t *p);
+static int	check_job_limits(cupsd_client_t *con, cupsd_job_t *job, cupsd_printer_t *p);
+static int	check_quotas(cupsd_client_t *con, cupsd_printer_t *p, cupsd_job_t *job);
 static void	close_job(cupsd_client_t *con, ipp_attribute_t *uri);
 static void	copy_attrs(ipp_t *to, ipp_t *from, cups_array_t *ra,
 		           ipp_tag_t group, int quickcopy,
@@ -1795,7 +1796,7 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
     return (NULL);
   }
 
-  if ((i = check_quotas(con, printer)) < 0)
+  if ((i = check_quotas(con, printer, /*job*/NULL)) < 0)
   {
     send_ipp_status(con, IPP_STATUS_ERROR_NOT_POSSIBLE, _("Quota limit reached."));
     ippDelete(job_attrs);
@@ -3818,16 +3819,64 @@ check_rss_recipient(
 
 
 /*
+ * 'check_job_limits()' - Check the limits for an existing job.
+ *
+ * Users can only send an existing job to a printer when they are allowed to
+ * submit a new job to it.  Requests to manage another user's job are not
+ * subject to the limits.
+ */
+
+static int				/* O - 1 if OK, 0 if forbidden,
+					       -1 if limit reached */
+check_job_limits(cupsd_client_t  *con,	/* I - Client connection */
+                 cupsd_job_t     *job,	/* I - Job to move or restart */
+                 cupsd_printer_t *p)	/* I - Printer or class */
+{
+  char	username[MAX_USERPASS],		/* Requesting user */
+	owner[MAX_USERPASS],		/* Job owner */
+	*ptr;				/* Pointer into name */
+
+
+  cupsCopyString(username, get_username(con), sizeof(username));
+  cupsCopyString(owner, job->username, sizeof(owner));
+
+  if (cupsdDefaultAuthType() != CUPSD_AUTH_BEARER && StripUserDomain)
+  {
+   /*
+    * Strip @domain or @KDC from both names...
+    */
+
+    if ((ptr = strchr(username, '@')) != NULL)
+      *ptr = '\0';
+    if ((ptr = strchr(owner, '@')) != NULL)
+      *ptr = '\0';
+  }
+
+ /*
+  * Allow the request if the user doesn't own the job and the policy allows it
+  * without being the owner...
+  */
+
+  if (_cups_strcasecmp(username, owner) && cupsdCheckPolicy(p->op_policy_ptr, con, NULL) == HTTP_STATUS_OK)
+    return (1);
+
+  return (check_quotas(con, p, job));
+}
+
+
+/*
  * 'check_quotas()' - Check quotas for a printer and user.
  */
 
 static int				/* O - 1 if OK, 0 if forbidden,
 					       -1 if limit reached */
 check_quotas(cupsd_client_t  *con,	/* I - Client connection */
-             cupsd_printer_t *p)	/* I - Printer or class */
+             cupsd_printer_t *p,	/* I - Printer or class */
+             cupsd_job_t     *job)	/* I - Existing job or `NULL` for a new job */
 {
   char		username[MAX_USERPASS],	/* Username */
 		*name;			/* Current user name */
+  int		active;			/* Is the existing job active? */
   cupsd_quota_t	*q;			/* Quota data */
   struct passwd	*pw;			/* User password data */
 #ifdef HAVE_MBR_UID_TO_UUID
@@ -3856,10 +3905,13 @@ check_quotas(cupsd_client_t  *con,	/* I - Client connection */
     *name = '\0';			/* Strip @REALM */
 
  /*
-  * Check global active job limits for printers and users...
+  * Check global active job limits for printers and users.  An existing job that
+  * is still active has already been counted...
   */
 
-  if (MaxJobsPerPrinter)
+  active = job && job->state_value <= IPP_JSTATE_STOPPED;
+
+  if (MaxJobsPerPrinter && (!active || _cups_strcasecmp(job->dest, p->name)))
   {
    /*
     * Check if there are too many pending jobs on this printer...
@@ -3872,7 +3924,7 @@ check_quotas(cupsd_client_t  *con,	/* I - Client connection */
     }
   }
 
-  if (MaxJobsPerUser)
+  if (MaxJobsPerUser && !active)
   {
    /*
     * Check if there are too many pending jobs for this user...
@@ -8548,6 +8600,7 @@ move_job(cupsd_client_t  *con,		/* I - Client connection */
   int		port;			/* Port portion of URI */
   cupsd_printer_t *sprinter,		/* Source printer */
 		*dprinter;		/* Destination printer */
+  int		limits;			/* Limit check result */
 
 
  /*
@@ -8727,6 +8780,21 @@ move_job(cupsd_client_t  *con,		/* I - Client connection */
     }
 
    /*
+    * Make sure the user is allowed to print to the new printer or class...
+    */
+
+    if ((limits = check_job_limits(con, job, dprinter)) < 0)
+    {
+      send_ipp_status(con, IPP_STATUS_ERROR_NOT_POSSIBLE, _("Quota limit reached."));
+      return;
+    }
+    else if (limits == 0)
+    {
+      send_ipp_status(con, IPP_STATUS_ERROR_NOT_AUTHORIZED, _("Not allowed to print."));
+      return;
+    }
+
+   /*
     * Move the job to a different printer or class...
     */
 
@@ -8755,7 +8823,7 @@ move_job(cupsd_client_t  *con,		/* I - Client connection */
       * See if the job can be moved by the requesting user...
       */
 
-      if (!validate_user(job, con, job->username, username, sizeof(username)))
+      if (!validate_user(job, con, job->username, username, sizeof(username)) || check_job_limits(con, job, dprinter) <= 0)
         continue;
 
      /*
@@ -9470,6 +9538,8 @@ restart_job(cupsd_client_t  *con,	/* I - Client connection */
 		host[HTTP_MAX_URI],	/* Host portion of URI */
 		resource[HTTP_MAX_URI];	/* Resource portion of URI */
   int		port;			/* Port portion of URI */
+  cupsd_printer_t *printer;		/* Printer for job */
+  int		limits;			/* Limit check result */
 
 
  /*
@@ -9571,6 +9641,24 @@ restart_job(cupsd_client_t  *con,	/* I - Client connection */
     send_http_error(con, con->username[0] ? HTTP_STATUS_FORBIDDEN : HTTP_STATUS_UNAUTHORIZED,
                     cupsdFindDest(job->dest));
     return;
+  }
+
+ /*
+  * Make sure the user is still allowed to print to the printer or class...
+  */
+
+  if ((printer = cupsdFindDest(job->dest)) != NULL)
+  {
+    if ((limits = check_job_limits(con, job, printer)) < 0)
+    {
+      send_ipp_status(con, IPP_STATUS_ERROR_NOT_POSSIBLE, _("Quota limit reached."));
+      return;
+    }
+    else if (limits == 0)
+    {
+      send_ipp_status(con, IPP_STATUS_ERROR_NOT_AUTHORIZED, _("Not allowed to print."));
+      return;
+    }
   }
 
  /*
@@ -11294,7 +11382,7 @@ start_printer(cupsd_client_t  *con,	/* I - Client connection */
   * Check quotas...
   */
 
-  if ((i = check_quotas(con, printer)) < 0)
+  if ((i = check_quotas(con, printer, /*job*/NULL)) < 0)
   {
     send_ipp_status(con, IPP_STATUS_ERROR_NOT_POSSIBLE, _("Quota limit reached."));
     return;
