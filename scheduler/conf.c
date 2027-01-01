@@ -1927,7 +1927,8 @@ get_addr_and_mask(const char *value,	/* I - String from config file */
 {
   int		i, j,			/* Looping vars */
 		family,			/* Address family */
-		ipcount;		/* Count of fields in address */
+		ipcount,		/* Count of fields in address */
+		bits;			/* Number of address bits */
   unsigned	ipval;			/* Value */
   const char	*maskval,		/* Pointer to start of mask value */
 		*ptr,			/* Pointer into value */
@@ -2097,59 +2098,29 @@ get_addr_and_mask(const char *value,	/* I - String from config file */
     else
     {
      /*
-      * Get address/bits format...
+      * Get address/bits format; use "all" or "none" instead of /0...
       */
 
-      i = atoi(maskval);
+      bits = atoi(maskval);
 
-#ifdef AF_INET6
-      if (family == AF_INET6)
+      if (bits < 1 || bits > (family == AF_INET ? 32 : 128))
+        return (0);
+
+     /*
+      * IPv4 addresses are stored in the last word...
+      */
+
+      if (family == AF_INET)
+        bits += 96;
+
+      for (i = 0; i < 4; i ++, bits -= 32)
       {
-        if (i < 0 || i > 128)
-	  return (0);
-
-        i = 128 - i;
-
-	if (i <= 96)
-	  mask[0] = 0xffffffff;
+        if (bits >= 32)
+	  mask[i] = 0xffffffff;
+	else if (bits > 0)
+	  mask[i] = 0xffffffff << (32 - bits);
 	else
-	  mask[0] = (0xffffffff << (i - 96)) & 0xffffffff;
-
-	if (i <= 64)
-	  mask[1] = 0xffffffff;
-	else if (i >= 96)
-	  mask[1] = 0;
-	else
-	  mask[1] = (0xffffffff << (i - 64)) & 0xffffffff;
-
-	if (i <= 32)
-	  mask[2] = 0xffffffff;
-	else if (i >= 64)
-	  mask[2] = 0;
-	else
-	  mask[2] = (0xffffffff << (i - 32)) & 0xffffffff;
-
-	if (i == 0)
-	  mask[3] = 0xffffffff;
-	else if (i >= 32)
-	  mask[3] = 0;
-	else
-	  mask[3] = (0xffffffff << i) & 0xffffffff;
-      }
-      else
-#endif /* AF_INET6 */
-      {
-        if (i < 0 || i > 32)
-	  return (0);
-
-        mask[0] = 0xffffffff;
-        mask[1] = 0xffffffff;
-        mask[2] = 0xffffffff;
-
-	if (i < 32)
-          mask[3] = (0xffffffff << (32 - i)) & 0xffffffff;
-	else
-	  mask[3] = 0xffffffff;
+	  mask[i] = 0;
       }
     }
   }
