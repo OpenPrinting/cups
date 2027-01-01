@@ -158,6 +158,7 @@ _cupsConvertOptions(
 	strcmp(mandatory, "multiple-document-handling") &&
 	strcmp(mandatory, "output-bin") &&
 	strcmp(mandatory, "print-color-mode") &&
+	strcmp(mandatory, "print-content-optimize") &&
 	strcmp(mandatory, "print-quality") &&
 	strcmp(mandatory, "sides") &&
 	(keyword = cupsGetOption(mandatory, num_options, options)) != NULL)
@@ -326,6 +327,9 @@ _cupsConvertOptions(
     else if (!_cups_strcasecmp(choice->choice, "high"))
       ippAddInteger(request, IPP_TAG_JOB, IPP_TAG_ENUM, "print-quality", IPP_QUALITY_HIGH);
   }
+
+  if ((keyword = cupsGetOption("print-content-optimize", num_options, options)) != NULL)
+    ippAddString(request, IPP_TAG_JOB, IPP_TAG_KEYWORD, "print-content-optimize", NULL, keyword);
 
   if ((keyword = cupsGetOption("sides", num_options, options)) != NULL)
     ippAddString(request, IPP_TAG_JOB, IPP_TAG_KEYWORD, "sides", NULL, keyword);
