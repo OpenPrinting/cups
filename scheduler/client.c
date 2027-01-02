@@ -1604,8 +1604,8 @@ cupsdReadClient(cupsd_client_t *con)	/* I - Client to read from */
               if (!cupsdSendError(con, HTTP_STATUS_REQUEST_TOO_LARGE, CUPSD_AUTH_NONE))
 	      {
 		cupsdCloseClient(con);
-		return;
 	      }
+	      return;
             }
 
             if (write(con->file, line, (size_t)bytes) < bytes)
@@ -1784,8 +1784,8 @@ cupsdReadClient(cupsd_client_t *con)	/* I - Client to read from */
                 if (!cupsdSendError(con, HTTP_STATUS_REQUEST_TOO_LARGE, CUPSD_AUTH_NONE))
                 {
                   cupsdCloseClient(con);
-                  return;
                 }
+                return;
               }
 
               if (write(con->file, line, (size_t)bytes) < bytes)
