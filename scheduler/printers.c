@@ -2024,6 +2024,43 @@ cupsdSetPrinterAttr(
   }
 
  /*
+  * Don't allow bad marker-types keywords, which may be quoted...
+  */
+
+  if (!strcmp(name, "marker-types"))
+  {
+    const char	*vptr = value,		/* Pointer into value */
+		*vstart;		/* Start of keyword */
+    char	vquote;			/* Quote character, if any */
+    int		vgood = 0;		/* Is the value good? */
+
+    do
+    {
+      if ((vquote = *vptr) == '\"' || vquote == '\'')
+        vptr ++;
+      else
+        vquote = '\0';
+
+      for (vstart = vptr; *vptr && (isalnum(*vptr & 255) || strchr("-._", *vptr)); vptr ++);
+
+      if (vptr == vstart || (vquote && *vptr != vquote))
+        break;
+
+      if (vquote)
+        vptr ++;
+
+      vgood = !*vptr;
+    }
+    while (*vptr++ == ',');
+
+    if (!vgood)
+    {
+      cupsdLogPrinter(p, CUPSD_LOG_ERROR, "Ignoring bad \"%s\" value \"%s\".", name, value);
+      return;
+    }
+  }
+
+ /*
   * Copy the value string so we can do what we want with it...
   */
 
