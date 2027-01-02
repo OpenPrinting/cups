@@ -1344,6 +1344,11 @@ _cupsRasterWriteHeader(
     fh.cupsInteger[6]        = htonl((unsigned)(r->header.cupsImagingBBox[3] * (double)r->header.HWResolution[1] / 72.0));
     fh.cupsInteger[7]        = htonl(0xffffff);
 
+    // Preserve valid PWG print quality values, otherwise use the default (0).
+    if (r->header.cupsInteger[CUPS_RASTER_PWG_PrintQuality] >= IPP_QUALITY_DRAFT &&
+        r->header.cupsInteger[CUPS_RASTER_PWG_PrintQuality] <= IPP_QUALITY_HIGH)
+      fh.cupsInteger[CUPS_RASTER_PWG_PrintQuality] = htonl(r->header.cupsInteger[CUPS_RASTER_PWG_PrintQuality]);
+
     return (cups_raster_io(r, (unsigned char *)&fh, sizeof(fh)) == sizeof(fh));
   }
   else if (r->mode == CUPS_RASTER_WRITE_APPLE)
