@@ -131,6 +131,7 @@ do_raster_tests(cups_mode_t mode)	// O - Write mode
 			*dataptr;	// Pointer into data
   unsigned		datalen;	// Length of data
   int			errors = 0;	// Number of errors
+  static const unsigned qualities[] = { 0, IPP_QUALITY_DRAFT, IPP_QUALITY_NORMAL, IPP_QUALITY_HIGH };
   static const char * const modes[] =	// Open modes
   {
     "CUPS_RASTER_READ",
@@ -176,6 +177,9 @@ do_raster_tests(cups_mode_t mode)	// O - Write mode
     header.cupsPageSize[1]  = 288.0f;
 
     cupsCopyString(header.MediaType, "auto", sizeof(header.MediaType));
+
+    if (mode == CUPS_RASTER_WRITE_PWG)
+      header.cupsInteger[CUPS_RASTER_PWG_PrintQuality] = qualities[page];
 
     if (page & 1)
     {
@@ -405,6 +409,9 @@ do_raster_tests(cups_mode_t mode)	// O - Write mode
       cupsCopyString(expected.MediaClass, "PwgRaster", sizeof(expected.MediaClass));
       expected.cupsInteger[7] = 0xffffff;
     }
+
+    if (mode == CUPS_RASTER_WRITE_PWG)
+      expected.cupsInteger[CUPS_RASTER_PWG_PrintQuality] = qualities[page];
 
     if (page & 1)
     {
