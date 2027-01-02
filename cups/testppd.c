@@ -1114,6 +1114,68 @@ main(int  argc,				/* I - Number of command-line arguments */
       status ++;
     }
 
+    /*
+     * Test duplicate top-level string directives...
+     */
+
+    fputs("ppdOpenFile(duplicate directives): ", stdout);
+    {
+      char		filename[1024];	/* Temporary PPD file */
+      cups_file_t	*fp;		/* Temporary PPD file */
+      ppd_file_t	*dup_ppd;	/* Duplicate directive PPD file */
+
+
+      if ((fp = cupsCreateTempFile("testppd", ".ppd", filename, sizeof(filename))) == NULL)
+      {
+        status ++;
+        puts("FAIL (unable to create test PPD file)");
+      }
+      else
+      {
+        cupsFilePuts(fp, "*PPD-Adobe: \"4.3\"\n"
+                         "*LanguageEncoding: ISOLatin1\n"
+                         "*LanguageEncoding: UTF-8\n"
+                         "*NickName: \"first nickname\"\n"
+                         "*NickName: \"second nickname\"\n"
+                         "*JCLBegin: \"begin-one\"\n"
+                         "*JCLBegin: \"begin-two\"\n"
+                         "*JCLEnd: \"end-one\"\n"
+                         "*JCLEnd: \"end-two\"\n"
+                         "*JCLToPSInterpreter: \"ps-one\"\n"
+                         "*JCLToPSInterpreter: \"ps-two\"\n");
+        cupsFileClose(fp);
+
+        if ((dup_ppd = ppdOpenFile(filename)) == NULL)
+        {
+          status ++;
+          puts("FAIL (unable to open test PPD file)");
+        }
+        else
+        {
+          if (dup_ppd->lang_encoding && !strcmp(dup_ppd->lang_encoding, "UTF-8") &&
+              dup_ppd->nickname && !strcmp(dup_ppd->nickname, "second nickname") &&
+              dup_ppd->jcl_begin && !strcmp(dup_ppd->jcl_begin, "begin-two") &&
+              dup_ppd->jcl_end && !strcmp(dup_ppd->jcl_end, "end-two") &&
+              dup_ppd->jcl_ps && !strcmp(dup_ppd->jcl_ps, "ps-two"))
+            puts("PASS");
+          else
+          {
+            status ++;
+            printf("FAIL (lang_encoding=\"%s\", nickname=\"%s\", jcl_begin=\"%s\", jcl_end=\"%s\", jcl_ps=\"%s\")\n",
+                   dup_ppd->lang_encoding ? dup_ppd->lang_encoding : "(null)",
+                   dup_ppd->nickname ? dup_ppd->nickname : "(null)",
+                   dup_ppd->jcl_begin ? dup_ppd->jcl_begin : "(null)",
+                   dup_ppd->jcl_end ? dup_ppd->jcl_end : "(null)",
+                   dup_ppd->jcl_ps ? dup_ppd->jcl_ps : "(null)");
+          }
+
+          ppdClose(dup_ppd);
+        }
+
+        unlink(filename);
+      }
+    }
+
     status += do_ps_tests();
   }
   else if (!strcmp(argv[1], "--raster"))

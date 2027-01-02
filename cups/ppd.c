@@ -814,8 +814,14 @@ _ppdOpen(
       * Say all PPD files are UTF-8, since we convert to UTF-8...
       */
 
-      ppd->lang_encoding = strdup("UTF-8");
-      encoding           = _ppdGetEncoding(string);
+      temp = strdup("UTF-8");
+      if (temp)
+      {
+        free(ppd->lang_encoding);
+        ppd->lang_encoding = temp;
+      }
+
+      encoding = _ppdGetEncoding(string);
     }
     else if (!strcmp(keyword, "LanguageVersion"))
       ppd->lang_version = string;
@@ -835,10 +841,16 @@ _ppdOpen(
 
 
         cupsCharsetToUTF8(utf8, string, sizeof(utf8), encoding);
-	ppd->nickname = strdup((char *)utf8);
+	temp = strdup((char *)utf8);
       }
       else
-        ppd->nickname = strdup(string);
+        temp = strdup(string);
+
+      if (temp)
+      {
+        free(ppd->nickname);
+        ppd->nickname = temp;
+      }
     }
     else if (!strcmp(keyword, "Product"))
       ppd->product = string;
@@ -848,18 +860,33 @@ _ppdOpen(
       ppd->ttrasterizer = string;
     else if (!strcmp(keyword, "JCLBegin"))
     {
-      ppd->jcl_begin = strdup(string);
-      ppd_decode(ppd->jcl_begin);	/* Decode quoted string */
+      temp = strdup(string);
+      if (temp)
+      {
+        free(ppd->jcl_begin);
+        ppd->jcl_begin = temp;
+        ppd_decode(ppd->jcl_begin);	/* Decode quoted string */
+      }
     }
     else if (!strcmp(keyword, "JCLEnd"))
     {
-      ppd->jcl_end = strdup(string);
-      ppd_decode(ppd->jcl_end);		/* Decode quoted string */
+      temp = strdup(string);
+      if (temp)
+      {
+        free(ppd->jcl_end);
+        ppd->jcl_end = temp;
+        ppd_decode(ppd->jcl_end);	/* Decode quoted string */
+      }
     }
     else if (!strcmp(keyword, "JCLToPSInterpreter"))
     {
-      ppd->jcl_ps = strdup(string);
-      ppd_decode(ppd->jcl_ps);		/* Decode quoted string */
+      temp = strdup(string);
+      if (temp)
+      {
+        free(ppd->jcl_ps);
+        ppd->jcl_ps = temp;
+        ppd_decode(ppd->jcl_ps);	/* Decode quoted string */
+      }
     }
     else if (!strcmp(keyword, "AccurateScreensSupport"))
       ppd->accurate_screens = !strcasecmp(string, "True");
