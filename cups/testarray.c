@@ -17,9 +17,17 @@
 
 
 //
+// Local globals...
+//
+
+static const char	*failing_copy;	// Value for which copying should fail
+
+
+//
 // Local functions...
 //
 
+static void	*failing_copy_cb(void *element, void *data);
 static double	get_seconds(void);
 static int	load_words(const char *filename, cups_array_t *array);
 
@@ -205,6 +213,97 @@ main(void)
   {
     testEndMessage(false, "returned %p with %d elements, expected pointer with 4 elements", (void *)dup_array, cupsArrayGetCount(dup_array));
     status ++;
+  }
+
+  // cupsArrayDup() with a failing copy callback...
+  testBegin("cupsArrayDup with failing copy callback");
+  {
+    cups_array_t *src_array = cupsArrayNew3((cups_array_func_t)_cupsArrayStrcmp, NULL, NULL, 0, (cups_acopy_cb_t)failing_copy_cb, (cups_afree_cb_t)_cupsArrayFree);
+    cups_array_t *copy_array;
+    int          failed;
+
+    failing_copy = NULL;
+    cupsArrayAdd(src_array, "alpha");
+    cupsArrayAdd(src_array, "beta");
+
+    failing_copy = "beta";
+    copy_array   = cupsArrayDup(src_array);
+    failing_copy = NULL;
+
+    failed = copy_array == NULL;
+
+    if (copy_array)
+      cupsArrayDelete(copy_array);
+
+    cupsArrayDelete(src_array);
+
+    if (failed)
+      testEnd(true);
+    else
+    {
+      testEndMessage(false, "returned duplicate with a NULL element");
+      status ++;
+    }
+  }
+
+  // cupsArrayAdd() with a failing copy callback...
+  testBegin("cupsArrayAdd with failing copy callback");
+  {
+    cups_array_t *src_array = cupsArrayNew3((cups_array_func_t)_cupsArrayStrcmp, NULL, NULL, 0, (cups_acopy_cb_t)failing_copy_cb, (cups_afree_cb_t)_cupsArrayFree);
+    int          ret;
+
+    failing_copy = NULL;
+    cupsArrayAdd(src_array, "bravo");
+    cupsArrayAdd(src_array, "delta");
+    cupsArrayGetFirst(src_array);
+    cupsArraySave(src_array);
+
+    failing_copy = "charlie";
+    ret          = cupsArrayAdd(src_array, "charlie");
+    failing_copy = NULL;
+
+    if (!ret && cupsArrayGetCount(src_array) == 2 &&
+        !strcmp((char *)cupsArrayGetElement(src_array, 0), "bravo") &&
+        !strcmp((char *)cupsArrayGetElement(src_array, 1), "delta") &&
+        cupsArrayRestore(src_array) != NULL &&
+        cupsArrayGetIndex(src_array) == 0 &&
+        cupsArrayFind(src_array, "bravo") != NULL &&
+        cupsArrayFind(src_array, "delta") != NULL)
+      testEnd(true);
+    else
+    {
+      testEndMessage(false, "failed add corrupted the array");
+      status ++;
+    }
+
+    cupsArrayDelete(src_array);
+  }
+
+  // cupsArrayInsert() with a failing copy callback...
+  testBegin("cupsArrayInsert with failing copy callback");
+  {
+    cups_array_t *src_array = cupsArrayNew3(NULL, NULL, NULL, 0, (cups_acopy_cb_t)failing_copy_cb, (cups_afree_cb_t)_cupsArrayFree);
+    int          ret;
+
+    failing_copy = NULL;
+    cupsArrayAdd(src_array, "one");
+    cupsArrayAdd(src_array, "two");
+
+    failing_copy = "zero";
+    ret          = cupsArrayInsert(src_array, "zero");
+    failing_copy = NULL;
+
+    if (!ret && cupsArrayGetCount(src_array) == 2 &&
+        !strcmp((char *)cupsArrayGetElement(src_array, 0), "one") &&
+        !strcmp((char *)cupsArrayGetElement(src_array, 1), "two"))
+      testEnd(true);
+    else
+    {
+      testEndMessage(false, "failed insert corrupted the array");
+      status ++;
+    }
+
+    cupsArrayDelete(src_array);
   }
 
   // cupsArrayRemove()
@@ -454,6 +553,23 @@ main(void)
   cupsArrayDelete(array);
 
   return (status);
+}
+
+
+//
+// 'failing_copy_cb()' - Copy an element unless it is the configured failure value.
+//
+
+static void *				// O - Copied element or NULL on test failure
+failing_copy_cb(void    *element,		// I - Element to copy
+                void    *data)		// I - User data (unused)
+{
+  (void)data;
+
+  if (failing_copy && !strcmp((char *)element, failing_copy))
+    return (NULL);
+
+  return (_cupsArrayStrdup(element, data));
 }
 
 

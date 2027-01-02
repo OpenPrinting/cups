@@ -329,7 +329,22 @@ cupsArrayDup(cups_array_t *a)		// I - Array
       int	i;			// Looping var
 
       for (i = 0; i < a->num_elements; i ++)
-	da->elements[i] = (a->copyfunc)(a->elements[i], a->data);
+      {
+        if ((da->elements[i] = (a->copyfunc)(a->elements[i], a->data)) == NULL)
+        {
+          while (i > 0)
+          {
+            i --;
+
+            if (a->freefunc)
+              (a->freefunc)(da->elements[i], a->data);
+          }
+
+          free(da->elements);
+          free(da);
+          return (NULL);
+        }
+      }
     }
     else
     {
@@ -1070,6 +1085,7 @@ cups_array_add(cups_array_t *a,		// I - Array
                void         *e,		// I - Element to add
 	       int          insert)	// I - 1 = insert, 0 = append
 {
+  void	*element;		// Copied element
   int		i,			// Looping var
 		current;		// Current element
   int		diff;			// Comparison with current element
@@ -1158,6 +1174,19 @@ cups_array_add(cups_array_t *a,		// I - Array
     }
   }
 
+  // Copy the element before modifying the array so that a copy failure
+  // leaves the existing contents and iterator state unchanged...
+  if (a->copyfunc)
+  {
+    if ((element = (a->copyfunc)(e, a->data)) == NULL)
+    {
+      DEBUG_puts("8cups_array_add: Copy function returned NULL, returning 0");
+      return (0);
+    }
+  }
+  else
+    element = e;
+
   // Insert or append the element...
   if (current < a->num_elements)
   {
@@ -1182,18 +1211,7 @@ cups_array_add(cups_array_t *a,		// I - Array
   }
 #endif // DEBUG
 
-  if (a->copyfunc)
-  {
-    if ((a->elements[current] = (a->copyfunc)(e, a->data)) == NULL)
-    {
-      DEBUG_puts("8cups_array_add: Copy function returned NULL, returning 0");
-      return (0);
-    }
-  }
-  else
-  {
-    a->elements[current] = e;
-  }
+  a->elements[current] = element;
 
   a->num_elements ++;
   a->insert = current;
