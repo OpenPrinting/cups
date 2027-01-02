@@ -1049,9 +1049,13 @@ fi
 # Number of requests from the PageSize + media test in 4.3-job-ops.test - total
 # 2 in 'expected': Create-Job and Cancel-Job
 
+# Number of requests related to printer-dns-sd-name - total 3 in 'expected':
+# - 2 Set-Printer-Attributes requests from 4.2-cups-printer-ops.test
+# - 1 CUPS-Add-Modify-Printer request from 5.1-lpadmin.sh
+
 # Requests logged
 count=`wc -l $BASE/log/access_log | awk '{print $1}'`
-expected=`expr 35 + 18 + 30 + $pjobs \* 8 + $pprinters \* $pjobs \* 4 + 2 + 2 + 5 + 4 + 2`
+expected=`expr 35 + 18 + 30 + $pjobs \* 8 + $pprinters \* $pjobs \* 4 + 2 + 2 + 5 + 4 + 2 + 3`
 if test $count != $expected; then
 	echo "FAIL: $count requests logged, expected $expected."
 	echo "    <p>FAIL: $count requests logged, expected $expected.</p>" >>$strfile
@@ -1121,8 +1125,8 @@ fi
 
 # Error log messages
 count=`$GREP '^E ' $BASE/log/error_log | $GREP -v 'Unknown default SystemGroup' | wc -l | awk '{print $1}'`
-if test $count != 32; then
-	echo "FAIL: $count error messages, expected 32."
+if test $count != 33; then
+	echo "FAIL: $count error messages, expected 33."
 	$GREP '^E ' $BASE/log/error_log
 	echo "    <p>FAIL: $count error messages, expected 33.</p>" >>$strfile
 	echo "    <pre>" >>$strfile

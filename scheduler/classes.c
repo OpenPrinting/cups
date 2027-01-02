@@ -376,6 +376,13 @@ cupsdLoadAllClasses(void)
       if (value)
         cupsdSetString(&p->location, value);
     }
+    else if (!_cups_strcasecmp(line, "DNSSDName"))
+    {
+      if (value)
+        cupsdSetString(&p->dnssd_name, value);
+      else
+        cupsdLogMessage(CUPSD_LOG_ERROR, "Syntax error on line %d of classes.conf.", linenum);
+    }
     else if (!_cups_strcasecmp(line, "Option") && value)
     {
      /*
@@ -750,6 +757,9 @@ cupsdSaveAllClasses(void)
 
     if (pclass->location)
       cupsFilePutConf(fp, "Location", pclass->location);
+
+    if (pclass->dnssd_name)
+      cupsFilePutConf(fp, "DNSSDName", pclass->dnssd_name);
 
     if (pclass->state == IPP_PSTATE_STOPPED)
       cupsFilePuts(fp, "State Stopped\n");

@@ -357,6 +357,7 @@ cupsdCreateCommonData(void)
   };
   static const char * const printer_settable[] =
   {					/* printer-settable-attributes-supported */
+    "printer-dns-sd-name",
     "printer-geo-location",
     "printer-info",
     "printer-location",
@@ -808,6 +809,7 @@ cupsdDeletePrinter(
 
   cupsdClearString(&p->pdl);
   cupsdClearString(&p->reg_name);
+  cupsdClearString(&p->dnssd_name);
 
   cupsArrayDelete(p->filetypes);
 
@@ -1079,6 +1081,13 @@ cupsdLoadAllPrinters(void)
     else if (!_cups_strcasecmp(line, "Location"))
     {
       cupsdSetString(&p->location, value ? value : "");
+    }
+    else if (!_cups_strcasecmp(line, "DNSSDName"))
+    {
+      if (value)
+        cupsdSetString(&p->dnssd_name, value);
+      else
+        cupsdLogMessage(CUPSD_LOG_ERROR, "Syntax error on line %d of printers.conf.", linenum);
     }
     else if (!_cups_strcasecmp(line, "GeoLocation"))
     {
@@ -1573,6 +1582,9 @@ cupsdSaveAllPrinters(void)
 
     if (printer->location)
       cupsFilePutConf(fp, "Location", printer->location);
+
+    if (printer->dnssd_name)
+      cupsFilePutConf(fp, "DNSSDName", printer->dnssd_name);
 
     if (printer->geo_location)
       cupsFilePutConf(fp, "GeoLocation", printer->geo_location);
