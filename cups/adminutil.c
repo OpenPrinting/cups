@@ -437,6 +437,7 @@ cupsAdminSetServerSettings(
 		remote_any,		/* Remote access from anywhere? */
 		user_cancel_any,	/* Cancel-job policy set? */
 		debug_logging;		/* LogLevel debug set? */
+  int		sharing_enabled;	/* Sharing after applying changes */
   int		wrote_port_listen,	/* Wrote the port/listen lines? */
 		wrote_browsing,		/* Wrote the browsing lines? */
 		wrote_policy,		/* Wrote the policy? */
@@ -651,6 +652,12 @@ cupsAdminSetServerSettings(
   }
 
  /*
+  * An unchanged sharing setting still requires network access when enabled.
+  */
+
+  sharing_enabled = share_printers < 0 ? old_share_printers : share_printers;
+
+ /*
   * Copy the old file to the new, making changes along the way...
   */
 
@@ -694,7 +701,7 @@ cupsAdminSetServerSettings(
       {
         wrote_port_listen = 1;
 
-	if (remote_admin > 0 || remote_any > 0 || share_printers > 0)
+	if (remote_admin > 0 || remote_any > 0 || sharing_enabled)
 	{
 	  cupsFilePuts(temp, "# Allow remote access\n");
 	  cupsFilePrintf(temp, "Port %d\n", server_port);
@@ -886,12 +893,12 @@ cupsAdminSetServerSettings(
       {
 	wrote_root_location = 1;
 
-	if (remote_admin > 0 && share_printers > 0)
+	if (remote_admin > 0 && sharing_enabled)
           cupsFilePuts(temp, "  # Allow shared printing and remote "
 	                     "administration...\n");
 	else if (remote_admin > 0)
           cupsFilePuts(temp, "  # Allow remote administration...\n");
-	else if (share_printers > 0)
+	else if (sharing_enabled)
           cupsFilePuts(temp, "  # Allow shared printing...\n");
 	else if (remote_any > 0)
           cupsFilePuts(temp, "  # Allow remote access...\n");
@@ -900,7 +907,7 @@ cupsAdminSetServerSettings(
 
         cupsFilePuts(temp, "  Order allow,deny\n");
 
-	if (remote_admin > 0 || remote_any > 0 || share_printers > 0)
+	if (remote_admin > 0 || remote_any > 0 || sharing_enabled)
 	{
 	  if (remote_any >= 0)
 	    cupsFilePrintf(temp, "  Allow %s\n", remote_any > 0 ? "all" : "@LOCAL");
@@ -1083,7 +1090,7 @@ cupsAdminSetServerSettings(
   if (!wrote_port_listen &&
       (remote_admin >= 0 || remote_any >= 0 || share_printers >= 0))
   {
-    if (remote_admin > 0 || remote_any > 0 || share_printers > 0)
+    if (remote_admin > 0 || remote_any > 0 || sharing_enabled)
     {
       cupsFilePuts(temp, "# Allow remote access\n");
       cupsFilePrintf(temp, "Port %d\n", ippPort());
@@ -1104,12 +1111,12 @@ cupsAdminSetServerSettings(
   if (!wrote_root_location &&
       (remote_admin >= 0 || remote_any >= 0 || share_printers >= 0))
   {
-    if (remote_admin > 0 && share_printers > 0)
+    if (remote_admin > 0 && sharing_enabled)
       cupsFilePuts(temp,
                    "# Allow shared printing and remote administration...\n");
     else if (remote_admin > 0)
       cupsFilePuts(temp, "# Allow remote administration...\n");
-    else if (share_printers > 0)
+    else if (sharing_enabled)
       cupsFilePuts(temp, "# Allow shared printing...\n");
     else if (remote_any > 0)
       cupsFilePuts(temp, "# Allow remote access...\n");
@@ -1119,7 +1126,7 @@ cupsAdminSetServerSettings(
     cupsFilePuts(temp, "<Location />\n"
                        "  Order allow,deny\n");
 
-    if (remote_admin > 0 || remote_any > 0 || share_printers > 0)
+    if (remote_admin > 0 || remote_any > 0 || sharing_enabled)
       cupsFilePrintf(temp, "  Allow %s\n", remote_any > 0 ? "all" : "@LOCAL");
 
     cupsFilePuts(temp, "</Location>\n");
