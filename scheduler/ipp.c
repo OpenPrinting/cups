@@ -6289,14 +6289,28 @@ create_subscriptions(
 			attr->values[0].string.text);
 	return;
       }
-      else if (!strcmp(attr->name, "notify-natural-language") &&
-               (attr->value_tag != IPP_TAG_LANGUAGE ||
-	        strcmp(attr->values[0].string.text, DefaultLanguage)))
+      else if (!strcmp(attr->name, "notify-natural-language"))
       {
-        send_ipp_status(con, IPP_STATUS_ERROR_CHARSET,
-	                _("Language \"%s\" not supported."),
-			attr->values[0].string.text);
-	return;
+        if (attr->value_tag != IPP_TAG_LANGUAGE || attr->num_values != 1)
+	{
+	  send_ipp_status(con, IPP_STATUS_ERROR_BAD_REQUEST,
+	                  _("Bad \"%s\" attribute."), attr->name);
+	  ippAddInteger(con->response, IPP_TAG_SUBSCRIPTION, IPP_TAG_ENUM,
+	                "notify-status-code",
+			IPP_STATUS_ERROR_ATTRIBUTES_OR_VALUES);
+	  return;
+	}
+
+	if (strcmp(attr->values[0].string.text, DefaultLanguage))
+	{
+	  send_ipp_status(con, IPP_STATUS_ERROR_CHARSET,
+	                  _("Language \"%s\" not supported."),
+			  attr->values[0].string.text);
+	  ippAddInteger(con->response, IPP_TAG_SUBSCRIPTION, IPP_TAG_ENUM,
+	                "notify-status-code",
+			IPP_STATUS_ERROR_ATTRIBUTES_OR_VALUES);
+	  return;
+	}
       }
       else if (!strcmp(attr->name, "notify-user-data") &&
                attr->value_tag == IPP_TAG_STRING)
