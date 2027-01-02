@@ -4263,6 +4263,32 @@ _ppdCreateFromIPP(char   *buffer,	/* I - Filename buffer */
   }
 
  /*
+  * Print content optimization...
+  */
+
+  if ((attr = ippFindAttribute(supported, "print-content-optimize-default", IPP_TAG_KEYWORD)) != NULL && ippValidateAttribute(attr))
+    cupsCopyString(ppdname, ippGetString(attr, 0, NULL), sizeof(ppdname));
+  else
+    cupsCopyString(ppdname, "auto", sizeof(ppdname));
+
+  if ((attr = ippFindAttribute(supported, "print-content-optimize-supported", IPP_TAG_KEYWORD)) != NULL && (count = ippGetCount(attr)) > 1 && ippValidateAttribute(attr))
+  {
+    cupsFilePrintf(fp, "*OpenUI *print-content-optimize/%s: PickOne\n"
+                       "*OrderDependency: 10 AnySetup *print-content-optimize\n"
+                       "*Defaultprint-content-optimize: %s\n", ppd_get_string(base_lang, lang, "print-content-optimize", ppdtext, sizeof(ppdtext)), ppdname);
+    for (i = 0; i < count; i ++)
+    {
+      keyword = ippGetString(attr, i, NULL);
+
+      snprintf(msgid, sizeof(msgid), "print-content-optimize.%s", keyword);
+
+      cupsFilePrintf(fp, "*print-content-optimize %s/%s: \"\"\n", keyword, ppd_get_string(base_lang, lang, msgid, ppdtext, sizeof(ppdtext)));
+      ppd_put_strings(fp, langs, "print-content-optimize", keyword, msgid);
+    }
+    cupsFilePuts(fp, "*CloseUI: *print-content-optimize\n");
+  }
+
+ /*
   * ColorModel...
   */
 
