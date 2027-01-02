@@ -2360,6 +2360,13 @@ httpRead2(http_t *http,			// I - HTTP connection
         httpGets2(http, len, sizeof(len));
       }
     }
+    else
+    {
+      // Unexpected EOF or read error while chunk/content data remains...
+      if (bytes == 0 && !http->error)
+        http->error = EPIPE;
+      return (-1);
+    }
   }
 
   if ((http->coding == _HTTP_CODING_IDENTITY || (http->coding >= _HTTP_CODING_GUNZIP && ((z_stream *)http->stream)->avail_in == 0)) && ((http->data_remaining <= 0 && http->data_encoding == HTTP_ENCODING_LENGTH) || (http->data_encoding == HTTP_ENCODING_CHUNKED && bytes == 0)))
