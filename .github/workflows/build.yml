@@ -120,3 +120,86 @@ jobs:
       run: cd vcnet; nuget restore cups.sln
     - name: Build CUPS
       run: cd vcnet; msbuild cups.sln
+
+  docker-smoke:
+
+    runs-on: ubuntu-latest
+    env:
+      CUPS_PORT: 18631
+
+    steps:
+    - name: Checkout CUPS sources
+      uses: actions/checkout@v7
+    - name: Build Docker image
+      run: docker compose build cups
+    - name: Initialize container configuration
+      run: |
+        set -eu
+
+        if [ -e container-config ] && [ ! -d container-config ]; then
+          echo "container-config exists and is not a directory" >&2
+          exit 1
+        fi
+
+        if [ -L container-config ] && [ ! -d container-config ]; then
+          echo "container-config symlink does not point to a directory" >&2
+          exit 1
+        fi
+
+        if [ -f container-config/cupsd.conf ]; then
+          echo "Using existing CUPS configuration"
+          exit 0
+        fi
+
+        mkdir -p container-config
+        defaults_dir=$(mktemp -d)
+        config_container=
+        cleanup_config() {
+          if [ -n "$config_container" ]; then
+            docker rm -f "$config_container" >/dev/null 2>&1 || true
+          fi
+          rm -rf "$defaults_dir"
+        }
+        trap cleanup_config EXIT
+        config_container=$(docker create "$(docker compose config --images)")
+        docker cp "$config_container:/etc/cups/." "$defaults_dir/"
+        cp -an "$defaults_dir/." container-config/
+        if [ ! -f container-config/cupsd.conf ]; then
+          echo "Image configuration did not contain cupsd.conf" >&2
+          exit 1
+        fi
+        cleanup_config
+        trap - EXIT
+    - name: Start CUPS with Compose
+      run: docker compose up --detach --no-build
+    - name: Wait for the IPP smoke test
+      run: |
+        set -eu
+        container_id=$(docker compose ps -q cups)
+        if [ -z "$container_id" ]; then
+          echo "Compose did not create the CUPS container" >&2
+          exit 1
+        fi
+
+        docker cp test/container-smoke.test "$container_id:/tmp/container-smoke.test"
+        if ! timeout 30s bash -c '
+          while true; do
+            docker compose exec --no-TTY cups ipptool -q -T 2 \
+                ipp://127.0.0.1:631/ /tmp/container-smoke.test && exit 0
+            sleep 1
+          done
+        '; then
+          echo "CUPS did not pass its IPP smoke test before the 30-second deadline" >&2
+          docker compose logs cups || true
+          exit 1
+        fi
+        echo "CUPS passed its IPP smoke test"
+    - name: Verify the published host port
+      run: curl --fail --silent --show-error --output /dev/null "http://127.0.0.1:${CUPS_PORT}/"
+    - name: Show Compose logs on failure
+      if: failure()
+      continue-on-error: true
+      run: docker compose logs cups
+    - name: Stop Docker Compose service
+      if: always()
+      run: docker compose down --remove-orphans

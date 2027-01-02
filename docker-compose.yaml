@@ -7,7 +7,7 @@ services:
     restart: unless-stopped
     command: ["/usr/sbin/cupsd", "-f"]
     ports:
-      - "631:631"
+      - "${CUPS_PORT:-631}:631"
     volumes:
       - ./container-config:/etc/cups
       - ./container-config/logs:/var/log/cups
